@@ -46,5 +46,5 @@ export type Settings = {
 	};
 };
 
-/** What a transaction is worth in another currency. For reports only, never for editing. */
-export type DatedValue = { id: number; date: string; value: number };
+/** What a transaction is worth in another currency. Only to show, never to edit. */
+export type ConvertedValue = { id: number; date: string; type: TransactionType; value: number };

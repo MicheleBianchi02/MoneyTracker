@@ -1,28 +1,30 @@
 <!-- An amount with a bar that compares it to the others. fraction goes from 0 to 1. -->
 <script lang="ts">
-	import Amount from './Amount.svelte';
+	import type { Snippet } from 'svelte';
 	import CategoryBadge from './CategoryBadge.svelte';
 
 	type Props = {
-		category: string;
+		/** Shows the category's badge. */
+		category?: string;
 		title: string;
 		detail?: string;
-		value: number;
-		currency: string;
+		amount: Snippet;
 		fraction: number;
 	};
 
-	let { category, title, detail, value, currency, fraction }: Props = $props();
+	let { category, title, detail, amount, fraction }: Props = $props();
 </script>
 
 <span class="flex min-h-12 items-center gap-3">
-	<CategoryBadge name={category} />
+	{#if category}<CategoryBadge name={category} />{/if}
 	<span class="min-w-0 flex-1">
 		<span class="flex flex-wrap justify-between gap-x-3">
-			<span class="min-w-0 truncate">{title}</span>
-			<span class="ml-auto font-semibold"><Amount {value} {currency} tone="unsigned" /></span>
+			<span class="min-w-0">
+				<span class="block truncate">{title}</span>
+				{#if detail}<span class="block truncate text-caption text-muted">{detail}</span>{/if}
+			</span>
+			<span class="ml-auto">{@render amount()}</span>
 		</span>
-		{#if detail}<span class="block truncate text-caption text-muted">{detail}</span>{/if}
 		<span class="mt-1.5 block h-2 overflow-hidden rounded-full bg-base-300" aria-hidden="true">
 			<!-- Slid into place with a transform, which is cheap to animate. -->
 			<span

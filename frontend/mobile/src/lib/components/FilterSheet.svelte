@@ -22,9 +22,14 @@
 	import TextField from './TextField.svelte';
 	import YearField from './YearField.svelte';
 
-	type Props = { filter: ListFilter; onapply: (filter: ListFilter) => void };
+	type Props = {
+		filter: ListFilter;
+		/** The codes to choose from. */
+		currencies: string[];
+		onapply: (filter: ListFilter) => void;
+	};
 
-	let { filter, onapply }: Props = $props();
+	let { filter, currencies, onapply }: Props = $props();
 
 	const kinds: Period['kind'][] = ['all', 'month', 'year', 'custom'];
 	const types = ['all', 'expense', 'income'] as const;
@@ -44,6 +49,7 @@
 	let type = $state<TransactionType | 'all'>(start.type ?? 'all');
 	let primary = $state(start.primary ?? '');
 	let secondary = $state(start.secondary ?? '');
+	let currency = $state(start.currency ?? '');
 
 	let rows = $state.raw<CategoryRow[]>([]);
 	let failure = $state('');
@@ -94,7 +100,8 @@
 			type: type === 'all' ? undefined : type,
 			primary: primary || undefined,
 			secondary: secondary || undefined,
-			search: filter.search
+			search: filter.search,
+			currency: currency || undefined
 		});
 	}
 </script>
@@ -162,6 +169,14 @@
 		{/if}
 		{#if failure}<Alert message={failure} />{/if}
 	</div>
+
+	<label>
+		<span class="mb-1 block text-caption font-medium">{t.filters.currency}</span>
+		<select class="select h-12 w-full text-base" bind:value={currency}>
+			<option value="">{t.filters.originalCurrency}</option>
+			{#each currencies as code (code)}<option>{code}</option>{/each}
+		</select>
+	</label>
 
 	<Button type="submit">{t.filters.apply}</Button>
 </form>

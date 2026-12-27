@@ -24,6 +24,8 @@ export type ListFilter = {
 	/** Only together with primary. */
 	secondary?: string;
 	search: string;
+	/** Shows every amount in this currency instead of its own. */
+	currency?: string;
 };
 
 export function periodRange(period: Period): Partial<DateRange> {
@@ -70,6 +72,8 @@ export function parseListFilter(params: Params): ListFilter {
 		period: parsePeriod(params.get('period') ?? ''),
 		search: params.get('q') ?? ''
 	};
+	const currency = params.get('currency') ?? '';
+	if (/^[A-Z]{3}$/.test(currency)) filter.currency = currency;
 	if (type !== 'income' && type !== 'expense') return filter;
 	filter.type = type;
 	filter.primary = params.get('primary') || undefined;
@@ -78,7 +82,8 @@ export function parseListFilter(params: Params): ListFilter {
 }
 
 /** The query of the address, without "?". Empty for a filter that lets everything through. */
-export function listFilterQuery({ period, type, primary, secondary, search }: ListFilter): string {
+export function listFilterQuery(filter: ListFilter): string {
+	const { period, type, primary, secondary, search, currency } = filter;
 	const params = new URLSearchParams();
 	const set = (name: string, value: string | undefined) => {
 		if (value) params.set(name, value);
@@ -88,6 +93,7 @@ export function listFilterQuery({ period, type, primary, secondary, search }: Li
 	if (type) set('primary', primary);
 	if (type && primary) set('secondary', secondary);
 	set('q', search);
+	set('currency', currency);
 	return params.toString();
 }
 

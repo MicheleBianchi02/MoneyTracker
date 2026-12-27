@@ -51,6 +51,7 @@ export const en = {
 
 	home: {
 		balance: 'Balance',
+		currency: 'Currency of this screen',
 		income: 'Income',
 		expenses: 'Expenses',
 		previousMonth: 'Previous month',
@@ -93,6 +94,9 @@ export const en = {
 		allTypes: 'All',
 		allCategories: 'All categories',
 		allSubcategories: 'All subcategories',
+		currency: 'Show amounts in',
+		originalCurrency: 'Their original currency',
+		inCurrency: (code: string) => `In ${code}`,
 		typeFirst: 'To filter by category, choose Expense or Income first.',
 		apply: 'Show transactions',
 		clear: 'Clear filters',

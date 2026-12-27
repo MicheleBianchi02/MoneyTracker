@@ -6,7 +6,7 @@ import type {
 	Balance,
 	CategoryRow,
 	Currency,
-	DatedValue,
+	ConvertedValue,
 	NewCategory,
 	NewTransaction,
 	SettingName,
@@ -34,6 +34,23 @@ export type TransactionFilter = Partial<DateRange> & {
 	limit?: number;
 	offset?: number;
 };
+
+function filterQuery(filter: TransactionFilter) {
+	if (filter.primary && !filter.type) throw new Error('A primary filter needs a type');
+	if (filter.secondary && !filter.primary) throw new Error('A secondary filter needs a primary');
+	return {
+		begin_date: filter.begin,
+		end_date: filter.end,
+		tr_type: filter.type,
+		primary: filter.primary,
+		secondary: filter.secondary,
+		name: filter.name,
+		order: filter.order,
+		order_dir: filter.orderDir,
+		limit: filter.limit,
+		offset: filter.offset
+	};
+}
 
 type TokenResponse = { access_token: string };
 
@@ -80,23 +97,8 @@ export function createApi(request: Client) {
 		 * purpose: it replaces both, and saving such a row would corrupt it.
 		 */
 		async listTransactions(filter: TransactionFilter = {}): Promise<Transaction[]> {
-			if (filter.primary && !filter.type) throw new Error('A primary filter needs a type');
-			if (filter.secondary && !filter.primary) {
-				throw new Error('A secondary filter needs a primary');
-			}
 			const response = await request<{ transactions: Transaction[] }>('GET', '/transactions/', {
-				query: {
-					begin_date: filter.begin,
-					end_date: filter.end,
-					tr_type: filter.type,
-					primary: filter.primary,
-					secondary: filter.secondary,
-					name: filter.name,
-					order: filter.order,
-					order_dir: filter.orderDir,
-					limit: filter.limit,
-					offset: filter.offset
-				}
+				query: filterQuery(filter)
 			});
 			return response.transactions;
 		},
@@ -129,18 +131,22 @@ export function createApi(request: Client) {
 		 */
 		async listConvertedValues(
 			toCurrency: string,
-			type: TransactionType,
-			{ begin, end }: DateRange
-		): Promise<{ values: DatedValue[]; isValid: boolean }> {
+			filter: TransactionFilter
+		): Promise<{ values: ConvertedValue[]; isValid: boolean }> {
 			const { transactions, is_valid } = await request<{
 				transactions: Transaction[];
 				is_valid: boolean;
 			}>('GET', '/transactions/', {
-				query: { to_currency: toCurrency, tr_type: type, begin_date: begin, end_date: end },
+				query: { ...filterQuery(filter), to_currency: toCurrency },
 				timeoutMs: SLOW
 			});
 			return {
-				values: transactions.map(({ id, tr_date, value }) => ({ id, date: tr_date, value })),
+				values: transactions.map(({ id, tr_date, tr_type, value }) => ({
+					id,
+					date: tr_date,
+					type: tr_type,
+					value
+				})),
 				isValid: is_valid
 			};
 		},

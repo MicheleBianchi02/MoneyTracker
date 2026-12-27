@@ -13,6 +13,7 @@ const parse = (query: string) => parseListFilter(new URLSearchParams(query));
 describe('the filter in the address', () => {
 	it.each<ListFilter>([
 		{ period: { kind: 'all' }, search: '' },
+		{ period: { kind: 'all' }, search: '', currency: 'USD' },
 		{ period: { kind: 'month', year: 2026, month: 3 }, type: 'income', search: 'à & b' },
 		{ period: { kind: 'year', year: 2025 }, type: 'expense', primary: 'Food & co', search: '' },
 		{
@@ -39,6 +40,7 @@ describe('the filter in the address', () => {
 
 	it('drops what the backend would silently ignore', () => {
 		expect(parse('primary=Food')).toEqual({ period: { kind: 'all' }, search: '' });
+		expect(parse('currency=dollars').currency).toBeUndefined();
 		expect(parse('type=nope&primary=Food').type).toBeUndefined();
 		expect(parse('type=expense&secondary=Bar').secondary).toBeUndefined();
 	});

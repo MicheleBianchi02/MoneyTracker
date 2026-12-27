@@ -106,13 +106,17 @@ describe('transactions', () => {
 });
 
 describe('converted values', () => {
-	it('returns only what a chart needs', async () => {
+	it('returns nothing that could be saved by mistake', async () => {
 		request.mockResolvedValue({ transactions: [{ ...transaction, id: 3 }], is_valid: false });
-		expect(await api.listConvertedValues('USD', 'expense', range)).toEqual({
-			values: [{ id: 3, date: '2026-12-27', value: 12.5 }],
+		expect(
+			await api.listConvertedValues('USD', { ...range, type: 'expense', primary: 'Food' })
+		).toEqual({
+			values: [{ id: 3, date: '2026-12-27', type: transaction.tr_type, value: 12.5 }],
 			isValid: false
 		});
-		expect(request.mock.calls[0]?.[2]).toMatchObject({ query: { to_currency: 'USD' } });
+		expect(request.mock.calls[0]?.[2]).toMatchObject({
+			query: { to_currency: 'USD', tr_type: 'expense', primary: 'Food', begin_date: range.begin }
+		});
 	});
 });
 

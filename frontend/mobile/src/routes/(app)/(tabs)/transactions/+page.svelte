@@ -60,7 +60,7 @@
 
 	/** One for each filter in use, with what is left when it is removed. */
 	let chips = $derived.by(() => {
-		const { period, type, primary, secondary } = filter;
+		const { period, type, primary, secondary, currency } = filter;
 		const current = { ...filter, search };
 		const list: { name: string; without: ListFilter }[] = [];
 		if (period.kind !== 'all') {
@@ -75,10 +75,17 @@
 			list.push({ name: primary, without });
 		}
 		if (secondary) list.push({ name: secondary, without: { ...current, secondary: undefined } });
+		if (currency) {
+			const without = { ...current, currency: undefined };
+			list.push({ name: t.filters.inCurrency(currency), without });
+		}
 		return list;
 	});
-	let filtered = $derived(chips.length > 0 || filter.search.trim() !== '');
-	const clear = () => show({ period: { kind: 'all' }, search: '' });
+	// The currency hides nothing.
+	let filtered = $derived(
+		filter.period.kind !== 'all' || !!filter.type || filter.search.trim() !== ''
+	);
+	const clear = () => show({ period: { kind: 'all' }, search: '', currency: filter.currency });
 </script>
 
 <svelte:head><title>{t.transactions.title} · {t.appName}</title></svelte:head>
@@ -137,7 +144,12 @@
 {:then first}
 	{#if first.rows.length > 0}
 		{#key first}
-			<TransactionList {first} pageSize={data.pageSize} filter={data.filter} />
+			<TransactionList
+				{first}
+				pageSize={data.pageSize}
+				filter={data.filter}
+				currency={filter.currency}
+			/>
 		{/key}
 	{:else if filtered}
 		<div class="surface">
@@ -170,6 +182,7 @@
 	{#if page.state.sheet === 'filter'}
 		<FilterSheet
 			filter={{ ...filter, search }}
+			currencies={data.codes}
 			onapply={(next: ListFilter) => {
 				clearTimeout(timer);
 				void closeSheetAndGo(address(next));

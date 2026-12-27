@@ -6,14 +6,18 @@ import {
 	type TransactionFilter
 } from '@moneytracker/core';
 import { api } from '#lib/api.ts';
+import { convertRows, currencyCodes } from '#lib/converted.ts';
 import { listMemory } from '#lib/list-memory.ts';
 import type { PageLoad } from './$types';
 
 const PAGE_SIZE = 50;
 
-export const load: PageLoad = async ({ depends, url }) => {
+export const load: PageLoad = async ({ depends, parent, url }) => {
 	depends('app:transactions');
 	const listFilter = parseListFilter(url.searchParams);
+	const { currencies, settings } = await parent();
+	const codes = currencyCodes(currencies, settings);
+	if (listFilter.currency && !codes.includes(listFilter.currency)) delete listFilter.currency;
 	const { type, primary, secondary } = listFilter;
 	const filter: TransactionFilter = { ...periodRange(listFilter.period), type, primary, secondary };
 	const search = listFilter.search.trim();
@@ -24,15 +28,22 @@ export const load: PageLoad = async ({ depends, url }) => {
 	const limit = search ? undefined : Math.max(PAGE_SIZE, listMemory.count);
 	listMemory.count = 0;
 
-	const first = api
-		.listTransactions({ ...filter, order: 'date', orderDir: 'DESC', limit })
-		.then((rows) => ({
-			rows: mergeTransactions([], search ? rows.filter((row) => matchesSearch(row, search)) : rows),
-			complete: limit === undefined || rows.length < limit
-		}));
+	async function loadFirst() {
+		const loaded = await api.listTransactions({
+			...filter,
+			order: 'date',
+			orderDir: 'DESC',
+			limit
+		});
+		const found = search ? loaded.filter((row) => matchesSearch(row, search)) : loaded;
+		const rows = mergeTransactions([], found);
+		const converted = await convertRows(rows, filter, listFilter.currency);
+		return { rows, converted, complete: limit === undefined || loaded.length < limit };
+	}
+	const first = loadFirst();
 	first.catch(() => {}); // the page shows the error itself
 
-	const page = { pageSize: PAGE_SIZE, listFilter, filter };
+	const page = { pageSize: PAGE_SIZE, listFilter, filter, codes };
 	// The old scroll position can be restored only if the rows are there at once. And while
 	// typing a search, the old results stay until the new ones arrive.
 	if (comingBack || search) {

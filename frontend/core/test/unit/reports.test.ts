@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { categoryTotals, cumulativeByDay, monthlyTotals, type Summary } from '../../src/index.ts';
+import {
+	categoryTotals,
+	cumulativeExpenses,
+	monthlyTotals,
+	type Summary
+} from '../../src/index.ts';
 
 const summary: Summary = {
 	Food: { Market: { '2026-01': 30, '2026-12': 20 }, 'N/A': { '2026-12': 10 } },
@@ -51,17 +56,18 @@ describe('categoryTotals', () => {
 	});
 });
 
-describe('cumulativeByDay', () => {
+describe('cumulativeExpenses', () => {
 	const values = [
-		{ id: 1, date: '2026-12-03', value: 5 },
-		{ id: 2, date: '2026-12-01', value: 10 },
-		{ id: 3, date: '2026-12-03', value: 1 },
-		{ id: 4, date: '2026-12-05', value: 100 },
-		{ id: 5, date: '2026-11-02', value: 7 }
+		{ id: 1, date: '2026-12-03', type: 'expense' as const, value: 5 },
+		{ id: 2, date: '2026-12-01', type: 'expense' as const, value: 10 },
+		{ id: 3, date: '2026-12-03', type: 'expense' as const, value: 1 },
+		{ id: 4, date: '2026-12-05', type: 'expense' as const, value: 100 },
+		{ id: 6, date: '2026-12-02', type: 'income' as const, value: 1900 },
+		{ id: 5, date: '2026-11-02', type: 'expense' as const, value: 7 }
 	];
 
 	it('adds up day by day, only that month and only until the last day', () => {
-		expect(cumulativeByDay(values, { year: 2026, month: 12 }, 4)).toEqual([10, 10, 16, 16]);
-		expect(cumulativeByDay([], { year: 2026, month: 12 }, 2)).toEqual([0, 0]);
+		expect(cumulativeExpenses(values, { year: 2026, month: 12 }, 4)).toEqual([10, 10, 16, 16]);
+		expect(cumulativeExpenses([], { year: 2026, month: 12 }, 2)).toEqual([0, 0]);
 	});
 });

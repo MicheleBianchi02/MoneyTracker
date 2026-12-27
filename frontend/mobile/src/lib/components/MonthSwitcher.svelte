@@ -1,20 +1,18 @@
 <!-- The chosen month is part of the address, so coming back from another screen keeps it. -->
 <script lang="ts">
-	import { addMonths, monthKey, type Month } from '@moneytracker/core';
+	import { addMonths, type Month } from '@moneytracker/core';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { formatMonth, t } from '#lib/i18n/index.ts';
 	import { closeSheet, closeSheetAndGo, openSheet } from '#lib/sheet.ts';
 	import BottomSheet from './BottomSheet.svelte';
 	import MonthGrid from './MonthGrid.svelte';
 
-	let { value }: { value: Month } = $props();
+	type Props = { value: Month; address: (month: Month) => string };
 
-	const address = ({ year, month }: Month) =>
-		resolve(`/(app)/(tabs)?month=${monthKey(year, month)}`);
+	let { value, address }: Props = $props();
 </script>
 
 <!-- replacestate: Back leaves the screen instead of undoing each month. -->
@@ -23,7 +21,7 @@
 	data-sveltekit-replacestate
 	data-sveltekit-reset="false"
 >
-	<!-- eslint-disable svelte/no-navigation-without-resolve -- address() resolves them -->
+	<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller resolves them -->
 	<a
 		href={address(addMonths(value, -1))}
 		aria-label={t.home.previousMonth}

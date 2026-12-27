@@ -1,12 +1,20 @@
 <!-- The transactions of one month as a table. The whole row opens the transaction. -->
 <script lang="ts">
 	import type { Transaction } from '@moneytracker/core';
+	import type { Converted } from '#lib/converted.ts';
 	import { t } from '#lib/i18n/index.ts';
-	import Amount from './Amount.svelte';
+	import TransactionAmount from './TransactionAmount.svelte';
 	import TransactionLink from './TransactionLink.svelte';
 
-	/** labelledby: the id of the month's heading. */
-	let { transactions, labelledby }: { transactions: Transaction[]; labelledby: string } = $props();
+	type Props = {
+		transactions: Transaction[];
+		/** Amounts in another currency. */
+		amounts: Converted['amounts'];
+		/** The id of the month's heading. */
+		labelledby: string;
+	};
+
+	let { transactions, amounts, labelledby }: Props = $props();
 </script>
 
 <div class="overflow-x-auto surface">
@@ -30,17 +38,14 @@
 							{transaction.name || transaction.primary}
 						</TransactionLink>
 					</td>
-					<td class="min-w-17 px-1.5 wrap-anywhere hyphens-auto">
+					<td class="min-w-19 px-1.5 wrap-anywhere hyphens-auto">
 						{transaction.primary}
 						{#if transaction.secondary}
 							<span class="block text-muted">{transaction.secondary}</span>
 						{/if}
 					</td>
-					<td class="pr-3 pl-1.5 text-right font-semibold whitespace-nowrap">
-						<Amount
-							value={transaction.tr_type === 'income' ? transaction.value : -transaction.value}
-							currency={transaction.currency}
-						/>
+					<td class="pr-3 pl-1.5 whitespace-nowrap">
+						<TransactionAmount {transaction} shown={amounts.get(transaction.id)} />
 					</td>
 				</tr>
 			{/each}

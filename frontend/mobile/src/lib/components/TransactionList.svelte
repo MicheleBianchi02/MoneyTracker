@@ -12,25 +12,30 @@
 	import { untrack } from 'svelte';
 	import { beforeNavigate } from '$app/navigation';
 	import { api } from '#lib/api.ts';
+	import { convertRows, type Converted } from '#lib/converted.ts';
 	import { formatDay, formatMonth, t } from '#lib/i18n/index.ts';
 	import { listMemory } from '#lib/list-memory.ts';
 	import { getListView } from '#lib/list-view.ts';
 	import ErrorState from './ErrorState.svelte';
+	import RateWarning from './RateWarning.svelte';
 	import Skeleton from './Skeleton.svelte';
 	import TransactionRow from './TransactionRow.svelte';
 	import TransactionTable from './TransactionTable.svelte';
 
 	type Props = {
 		/** The first page. A new list is created when it changes. */
-		first: { rows: Transaction[]; complete: boolean };
+		first: { rows: Transaction[]; complete: boolean; converted: Converted };
 		pageSize: number;
 		/** What the first page was asked with. */
 		filter: TransactionFilter;
+		/** Shows every amount in this currency instead of its own. */
+		currency?: string;
 	};
 
-	let { first, pageSize, filter }: Props = $props();
+	let { first, pageSize, filter, currency }: Props = $props();
 
 	let rows = $state.raw(untrack(() => first.rows));
+	let converted = $state.raw(untrack(() => first.converted));
 	let complete = $state(untrack(() => first.complete));
 	let failure = $state('');
 	let loading = false;
@@ -51,6 +56,11 @@
 				order: 'date',
 				orderDir: 'DESC'
 			});
+			const more = await convertRows(page, filter, currency);
+			converted = {
+				amounts: new Map([...converted.amounts, ...more.amounts]),
+				ratesValid: converted.ratesValid && more.ratesValid
+			};
 			complete = page.length < limit;
 			rows = mergeTransactions(rows, page);
 		} catch (error) {
@@ -77,6 +87,8 @@
 	});
 </script>
 
+{#if !converted.ratesValid}<RateWarning />{/if}
+
 {#each months as { year, month, transactions }, index (`${year}-${month}`)}
 	<section class={['flex flex-col gap-3', index > 0 && 'mt-4']}>
 		<!-- Stays in view while its month scrolls by. -->
@@ -87,14 +99,20 @@
 			{formatMonth(year, month)}
 		</h2>
 		{#if view === 'table'}
-			<TransactionTable {transactions} labelledby="{id}-{year}-{month}" />
+			<TransactionTable
+				{transactions}
+				amounts={converted.amounts}
+				labelledby="{id}-{year}-{month}"
+			/>
 		{:else}
 			{#each groupByDay(transactions) as { date, transactions: ofDay } (date)}
 				<section>
 					<h3 class="px-1 pb-1.5 text-caption font-medium text-muted">{formatDay(date)}</h3>
 					<ul class="divide-y divide-base-300 surface">
 						{#each ofDay as transaction (transaction.id)}
-							<li><TransactionRow {transaction} /></li>
+							<li>
+								<TransactionRow {transaction} shown={converted.amounts.get(transaction.id)} />
+							</li>
 						{/each}
 					</ul>
 				</section>

@@ -1,6 +1,6 @@
 // Turns the summary endpoint's answer into chart and table data. Amounts are not
 // rounded here: round only when displaying, or totals stop adding up.
-import type { DatedValue, Summary } from './api/types.ts';
+import type { ConvertedValue, Summary } from './api/types.ts';
 import { monthKey, type Month } from './dates.ts';
 
 /** How the backend labels amounts recorded directly on the primary category. */
@@ -55,13 +55,17 @@ export function categoryTotals(summary: Summary, month?: string): PrimaryTotal[]
 	}));
 }
 
-/** Running total at the end of each day of a month, from day 1 to lastDay. */
-export function cumulativeByDay(values: DatedValue[], month: Month, lastDay: number): number[] {
+/** Total spent by the end of each day of a month, from day 1 to lastDay. */
+export function cumulativeExpenses(
+	values: ConvertedValue[],
+	month: Month,
+	lastDay: number
+): number[] {
 	const days = Array<number>(lastDay).fill(0);
 	const key = monthKey(month.year, month.month);
-	for (const { date, value } of values) {
+	for (const { date, type, value } of values) {
 		const day = Number(date.slice(8));
-		if (date.startsWith(key) && day <= lastDay) days[day - 1]! += value;
+		if (type === 'expense' && date.startsWith(key) && day <= lastDay) days[day - 1]! += value;
 	}
 	let total = 0;
 	return days.map((value) => (total += value));
