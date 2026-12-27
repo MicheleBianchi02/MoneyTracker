@@ -297,7 +297,7 @@ class ExchangeRateProvider:
 
             headers = {"Accept": "application/vnd.sdmx.data+json;version=1.0.0-wd"}
 
-            response = requests.get(url, headers=headers, timeout=2)
+            response = requests.get(url, headers=headers, timeout=60)
 
             if response.status_code != 200:
                 raise ExchangeRateApiError(
@@ -312,7 +312,7 @@ class ExchangeRateProvider:
                 # value is not present (e.g. for weekend days). If this is the
                 # case response.json() whould give error
 
-                raise ExchangeRateApiError("Empty Response.content")
+                raise ExchangeRateApiError(f"Empty Response.content for URL: {url}")
 
             data = response.json()
 
@@ -489,138 +489,106 @@ class ExchangeRateProvider:
     def get_deprecated_curr(
         self,
         currencies: list[str],
-        begin_date: date,
         end_date: date | None = None,
-    ) -> list[dict[str, str]]:
-        """Get deprecated currencies
-        Return also currencies that are not available for more than a month (even if
-        not deprecated), like ISK.
+    ) -> list[dict[str, str | date | None]]:
+        """Get deprecated (or currently unavailable) currencies.
 
-        Paramters
-        ---------
-            - currencies (list) : list of currencies to check
-            - begin_date (datetime.date) : date from which to start the check. Ideally
-                should be a date for which the provided currency list contain currencies
-                that are known to be active.
+        Queries the last available daily observation per currency from the ECB API
+        and compares it against an active anchor currency.
+
+        Parameters
+        ----------
+            - currencies (list[str]) : list of currencies to check
             - end_date (datetime.date or None) : end date of the check range. Used mostly
                 for testing.
 
         Returns
         -------
             A list of dictionaries containing the found deprecated (or not available)
-            currencies. The format is as follow:
+            currencies. The format is as follows:
 
-            ```json
+            ```python
             [
                 {
-                    "code": "LTL",
-                    "deprecation_date": datetime.date(2015, 01, 01)
+                    "code": "BGN",
+                    "deprecation_date": datetime.date(2026, 1, 1),
                 },
                 {
-                    "code": "LVL",
-                    "deprecation_date": datetime.date(2014, 01, 01)
+                    "code": "LTL",
+                    "deprecation_date": datetime.date(2015, 1, 1),
                 },
                 ...
             ]
-
             ```
-
         """
-        # begin_date should be a date for which the withdrawn currencies are known
+        # Remove duplicates and base currency if present
+        target_currencies = set(currencies)
+        target_currencies.discard(self.base_currency)
 
-        # Remove possible duplicate. Remove also the base currency, if present (discard
-        # will not raise any error if base_currency is not present)
-        currencies = set(currencies)
-        currencies.discard(self.base_currency)
-        currencies = list(currencies)
+        if not target_currencies:
+            return []
 
-        # we use the previous month
-        start_date, is_valid = self._get_dates(begin_date, day_range=30)
+        anchor = "USD" if self.base_currency != "USD" else "GBP"
+        query_currencies = "+".join(sorted(target_currencies | {anchor}))
 
-        # The API exclude already non finished months
-        # if start_date is 2024-12-24, the returned date will start at 2025-01-01 (i.e. 2025-01)
-        # if end_date is 2025-04-12, the returned date will end at 2025-03-30 (i.e. 2025-03)
-        if end_date is None:
-            end_date = self.maximum_available_date
-
-        if not is_valid and start_date > end_date:
-            raise ValueError("Wrong input date")
-
-        # API require that currencies are given as "USD+EUR+CAD+NYZ"...
-        currency = "+".join(currencies)
-
-        # with detail=dataonly the json file given is smaller
         url = (
             f"https://data-api.ecb.europa.eu/service/data/EXR/"
-            f"M.{currency}.{self.base_currency}.SP00.A?"
-            f"startPeriod={start_date}&endPeriod={end_date}"
-            "&detail=dataonly&format=jsondata"
+            f"D.{query_currencies}.{self.base_currency}.SP00.A"
         )
+        params = {
+            "lastNObservations": "1",
+            "detail": "dataonly",
+            "format": "jsondata",
+        }
+        if end_date is not None:
+            params["endPeriod"] = end_date.strftime("%Y-%m-%d")
 
         headers = {"Accept": "application/vnd.sdmx.data+json;version=1.0.0-wd"}
 
         try:
-            response = requests.get(url, headers=headers, timeout=2)
+            response = requests.get(url, params=params, headers=headers, timeout=10)
 
             if response.status_code != 200:
                 raise ExchangeRateApiError(
                     f"Response.status_code != 200. Returned status_code:{response.status_code}",
                 )
-            data = response
 
             if not response.content:
-                raise ExchangeRateApiError("Empty Response.content")
+                raise ExchangeRateApiError(f"Empty Response.content for URL: {response.url}")
 
             data = response.json()
 
-            # each date have only the year and month. eg: "2008-12"
-            returned_date_list = [
-                (idx, d["name"])
-                for idx, d in enumerate(data["structure"]["dimensions"]["observation"][0]["values"])
-            ]
+            dates_by_idx = {}
+            for idx, d in enumerate(data["structure"]["dimensions"]["observation"][0]["values"]):
+                dates_by_idx[str(idx)] = date.fromisoformat(d["name"])
 
-            returned_date_list = sorted(returned_date_list, key=lambda x: x[1])
-
-            # ---- create output
-            currency_list = [
+            returned_currencies = [
                 curr["id"] for curr in data["structure"]["dimensions"]["series"][1]["values"]
             ]
 
-            # If exchange rate are not available in that date range with that currency,
-            # the currency is not returned
-            deprecated_curr = []
-            for curr in currencies:
-                if curr not in currency_list:
-                    deprecated_curr.append({"code": curr, "deprecation_date": None})
-
-            for i, curr in enumerate(currency_list):
+            last_date_by_curr: dict[str, date] = {}
+            for i, curr in enumerate(returned_currencies):
                 position = f"0:{i}:0:0:0"
+                obs = data["dataSets"][0]["series"][position]["observations"]
+                if obs:
+                    last_date_by_curr[curr] = max(dates_by_idx[k] for k in obs)
 
-                conversion_dict = data["dataSets"][0]["series"][position]["observations"]
+            if anchor not in last_date_by_curr:
+                raise ExchangeRateApiError(
+                    f"Anchor currency {anchor} missing from response for URL: {response.url}"
+                )
 
-                missing_dates = []
-                for idx, date_month in returned_date_list:
-                    if str(idx) not in conversion_dict:
-                        missing_dates.append(date_month)
+            latest_date = last_date_by_curr[anchor]
 
-                # For BGN we would get a wrong result if the begin_date is at the
-                # beginning of 2000.
-                # The result would be:
-                # {'code': 'BGN', 'deprecation_date': datetime.date(2000, 1, 1)},
-                # This because data for that currency are available after 2000-07
-                # To not overcomplicate the code, the minimum date has been set
-                # to 2000-01-01
-
-                if missing_dates:
-                    missing_dates = sorted(missing_dates)
-
-                    date_month = missing_dates[0]
-
-                    year = int(date_month[:4])
-                    month = int(date_month[5:7])
-                    deprecation_date = date(year, month, 1)
-
-                    deprecated_curr.append({"code": curr, "deprecation_date": deprecation_date})
+            deprecated_curr: list[dict[str, str | date | None]] = []
+            for curr in sorted(target_currencies):
+                last_date = last_date_by_curr.get(curr)
+                if last_date is None:
+                    deprecated_curr.append({"code": curr, "deprecation_date": None})
+                elif last_date < latest_date:
+                    deprecated_curr.append(
+                        {"code": curr, "deprecation_date": last_date + timedelta(days=1)}
+                    )
 
             return deprecated_curr
 

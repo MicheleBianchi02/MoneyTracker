@@ -1,5 +1,7 @@
 from datetime import date, timedelta
 
+import pytest
+
 from moneytracker.core.domain.exchange_rate import ExchangeRate
 from moneytracker.core.exceptions import ExchangeRateApiError
 from moneytracker.infrastructure.exchange_rate_provider.exchange_rate import ExchangeRateProvider
@@ -116,8 +118,8 @@ def test_get_exchange_rate_provider():
         date_list = date(2025, 1, 1)
         exc_get, exc_get_dict = ExchangeRateProvider().get_exchange_rate(date_list, currencies)
 
-    except ExchangeRateApiError as e:
-        assert "Empty Response.content" == str(e)
+    except ExchangeRateApiError:
+        pytest.raises(ExchangeRateApiError, match="Empty Response.content")
 
     currencies = ["HRK", "USD"]  # HRK not used from 2022-12-31
     date_list = [date(2022, 12, 10), date(2023, 2, 1)]
@@ -128,14 +130,67 @@ def test_get_exchange_rate_provider():
         currencies = ["BGN"]  # not available from 2000-07-19
         date_list = [date(2000, 1, 2)]
         exc_get, exc_get_dict = ExchangeRateProvider().get_exchange_rate(date_list, currencies)
-    except ExchangeRateApiError as e:
-        assert "Empty Response.content" == str(e)
+    except ExchangeRateApiError:
+        pytest.raises(ExchangeRateApiError, match="Empty Response.content")
 
     # This test is not valid since the minimum date is moved from 2000-01-01 to 2001-01-01
     # currencies = ["BGN", "USD"]  # BGN not available from 2000-07-19
     # date_list = [date(2000, 7, 15), date(2000, 7, 21)]
     # exc_get, exc_get_dict = ExchangeRateProvider().get_exchange_rate(date_list, currencies)
     # assert exc_get_dict == {"from_currency": "EUR", date_list[0].isoformat(): ["BGN"]}
+
+
+def test_get_deprecated_curr():
+    provider = ExchangeRateProvider()
+    base_currency = provider.base_currency
+
+    # Empty list or base currency only
+    assert provider.get_deprecated_curr([]) == []
+    assert provider.get_deprecated_curr([base_currency]) == []
+
+    # Active currencies only (including ISK, which had a historical gap 2008-2018 and resumed)
+    assert provider.get_deprecated_curr(["USD", "GBP", "JPY", "ISK"]) == []
+
+    # Single deprecated currency alone (previously returned empty 200)
+    assert provider.get_deprecated_curr(["BGN"]) == [
+        {"code": "BGN", "deprecation_date": date(2026, 1, 1)},
+    ]
+
+    # Duplicates and base currency mixed in
+    assert provider.get_deprecated_curr(["USD", "USD", base_currency, "BGN", "BGN"]) == [
+        {"code": "BGN", "deprecation_date": date(2026, 1, 1)},
+    ]
+
+    # Multiple deprecated currencies + unknown code
+    result = provider.get_deprecated_curr(["USD", "BGN", "HRK", "LTL", "LVL", "FAKE"])
+    assert result == [
+        {"code": "BGN", "deprecation_date": date(2026, 1, 1)},
+        {"code": "FAKE", "deprecation_date": None},
+        {"code": "HRK", "deprecation_date": date(2022, 12, 31)},
+        {"code": "LTL", "deprecation_date": date(2015, 1, 1)},
+        {"code": "LVL", "deprecation_date": date(2014, 1, 1)},
+    ]
+
+    # Historical end_date: BGN was still active on 2025-06-01
+    result = provider.get_deprecated_curr(
+        ["USD", "BGN", "HRK", "LTL", "LVL"],
+        end_date=date(2025, 6, 1),
+    )
+    assert result == [
+        {"code": "HRK", "deprecation_date": date(2022, 12, 31)},
+        {"code": "LTL", "deprecation_date": date(2015, 1, 1)},
+        {"code": "LVL", "deprecation_date": date(2014, 1, 1)},
+    ]
+
+    # Historical end_date during ISK suspension (2008-12-03 was last rate before 2018)
+    result = provider.get_deprecated_curr(["ISK", "USD"], end_date=date(2012, 6, 1))
+    assert result == [
+        {"code": "ISK", "deprecation_date": date(2008, 12, 4)},
+    ]
+
+    # Pre-euro end_date has no data at all -> raises ExchangeRateApiError
+    with pytest.raises(ExchangeRateApiError, match="Empty Response.content"):
+        provider.get_deprecated_curr(["USD"], end_date=date(1990, 1, 1))
 
 
 # Utils

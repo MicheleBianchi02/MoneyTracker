@@ -111,9 +111,7 @@ def check_deprecated(uow: UnitOfWork) -> None:
         last_check = last_check.replace(day=1)
 
         try:
-            deprecated = exc_provider.get_deprecated_curr(active_currencies_code, last_check)
-            # This should also raise ApiError when the begin_date args is not valid.
-            # In this case it should never happen
+            deprecated = exc_provider.get_deprecated_curr(active_currencies_code)
 
         except ApiError as e:
             if isinstance(e, (TimeOutApiError, ConnectionApiError)):
@@ -159,14 +157,14 @@ def check_deprecated(uow: UnitOfWork) -> None:
         else:
             if deprecated:
                 dep_dict = {}
-                active_currencies = []
                 for dep_curr in deprecated:
                     dep_dict[dep_curr["code"]] = dep_curr["deprecation_date"]
 
-                for curr in active_currencies:
-                    curr.is_active = False
-                    curr.deprecation_date = dep_dict[curr.code]
-                    curr_to_add.append(curr)
+                for curr in currencies:
+                    if curr.code in dep_dict:
+                        curr.is_active = False
+                        curr.deprecation_date = dep_dict[curr.code]
+                        curr_to_add.append(curr)
 
             logger.info(f"Editing deprecated check date. Set to {check_date.isoformat()}")
             args = (check_date, curr_to_add)
