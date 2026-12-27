@@ -52,6 +52,20 @@
 
 <MonthSwitcher value={month} address={(other: Month) => homeAddress(other, chosenCurrency)} />
 
+{#await data.needsCategories then needed}
+	{#if needed}
+		<section class="flex animate-fade flex-col gap-3 surface p-4">
+			<div>
+				<h2 class="font-semibold">{t.setup.emptyYear(month.year)}</h2>
+				<p class="text-muted">{t.setup.homeText}</p>
+			</div>
+			<Button onclick={() => goto(resolve(`/(app)/categories?year=${month.year}`))}>
+				{t.setup.homeAction}
+			</Button>
+		</section>
+	{/if}
+{/await}
+
 {#await data.overview}
 	<div role="status" aria-label={t.common.loading} class="flex flex-col gap-3">
 		<Skeleton class="h-44 rounded-box" />

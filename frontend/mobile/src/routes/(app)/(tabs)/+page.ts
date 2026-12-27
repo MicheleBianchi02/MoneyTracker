@@ -16,6 +16,7 @@ let lastCurrency: string | undefined;
 
 export const load: PageLoad = async ({ parent, depends, url }) => {
 	depends('app:transactions');
+	depends('app:categories');
 	const chosen = parseMonthKey(url.searchParams.get('month'));
 	const today = new Date();
 	const thisMonth = { year: today.getFullYear(), month: today.getMonth() + 1 };
@@ -68,7 +69,15 @@ export const load: PageLoad = async ({ parent, depends, url }) => {
 	});
 	// Not awaited, so the page appears at once. It handles the error itself.
 	overview.catch(() => {});
-	const page = { month, codes, currency, chosenCurrency };
+	const needsCategories =
+		month.year === thisMonth.year
+			? api.listCategories(month.year).then(
+					(rows) => rows.length === 0,
+					() => false // only a suggestion: the rest of the page shows the errors
+				)
+			: false;
+
+	const page = { needsCategories, month, codes, currency, chosenCurrency };
 	// Changing the currency keeps the old amounts, and the choice in focus, until the new
 	// ones arrive.
 	const switching = lastCurrency !== undefined && lastCurrency !== currency;

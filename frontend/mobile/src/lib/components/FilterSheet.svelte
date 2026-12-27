@@ -24,7 +24,7 @@
 
 	type Props = {
 		filter: ListFilter;
-		/** The codes to choose from. */
+		/** The codes to choose from. None hides the choice. */
 		currencies: string[];
 		onapply: (filter: ListFilter) => void;
 	};
@@ -170,13 +170,15 @@
 		{#if failure}<Alert message={failure} />{/if}
 	</div>
 
-	<label>
-		<span class="mb-1 block text-caption font-medium">{t.filters.currency}</span>
-		<select class="select h-12 w-full text-base" bind:value={currency}>
-			<option value="">{t.filters.originalCurrency}</option>
-			{#each currencies as code (code)}<option>{code}</option>{/each}
-		</select>
-	</label>
+	{#if currencies.length > 0}
+		<label>
+			<span class="mb-1 block text-caption font-medium">{t.filters.currency}</span>
+			<select class="select h-12 w-full text-base" bind:value={currency}>
+				<option value="">{t.filters.originalCurrency}</option>
+				{#each currencies as code (code)}<option>{code}</option>{/each}
+			</select>
+		</label>
+	{/if}
 
 	<Button type="submit">{t.filters.apply}</Button>
 </form>

@@ -67,6 +67,16 @@ export class Backend {
 		);
 	}
 
+	/** "expense Food/Market" */
+	async categoryNames(year: number): Promise<string[]> {
+		type Category = { category_type: string; primary: string; secondary: string | null };
+		const rows = await this.call<Category[]>('GET', `/categories/?year=${year}`);
+		return rows
+			.map((row) => [row.primary, row.secondary].filter(Boolean).join('/'))
+			.map((name, index) => `${rows[index]?.category_type} ${name}`)
+			.sort();
+	}
+
 	async rows(): Promise<Row[]> {
 		return (await this.call<{ transactions: Row[] }>('GET', '/transactions/')).transactions;
 	}
@@ -84,7 +94,7 @@ type Fixtures = {
 	backend: Backend;
 	/** A username that no other test uses. The account, if created, is deleted afterwards. */
 	username: string;
-	/** An existing account, not logged in in the browser. */
+	/** An existing account with EUR and no categories, not logged in in the browser. */
 	account: Account;
 };
 
@@ -105,12 +115,13 @@ export const test = base.extend<Fixtures>({
 		const response = await request.post('/api/users/', { data: { username, password: PASSWORD } });
 		expect(response.ok()).toBe(true);
 		const { access_token } = (await response.json()) as { access_token: string };
+		// Without a currency, the app would open the first-time setup.
+		await new Backend(request, access_token).call('POST', '/settings/currencies/', 'EUR');
 		await use({ username, token: access_token });
 	},
 
 	backend: async ({ request, account }, use) => {
 		const backend = new Backend(request, account.token);
-		await backend.call('POST', '/settings/currencies/', 'EUR');
 		await backend.call('POST', '/settings/currencies/', 'USD');
 		await backend.categories(YEAR, 'expense', ['Food/Market', 'Food/Bar', 'Home/Rent', 'Health']);
 		await backend.categories(YEAR, 'income', ['Salary']);

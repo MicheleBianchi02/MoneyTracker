@@ -14,17 +14,22 @@
 	import { onMount, untrack, type Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { api } from '#lib/api.ts';
+	import type { CategoryTarget } from '#lib/category-target.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { getLastCurrency, setLastCurrency } from '#lib/last-currency.ts';
 	import { toast } from '#lib/toast.svelte.ts';
+	import { closeSheet, openSheet } from '#lib/sheet.ts';
 	import Alert from './Alert.svelte';
+	import BottomSheet from './BottomSheet.svelte';
 	import Button from './Button.svelte';
+	import CategoryForm from './CategoryForm.svelte';
 	import CategoryPicker from './CategoryPicker.svelte';
 	import ErrorState from './ErrorState.svelte';
 	import FormScreen from './FormScreen.svelte';
 	import Segmented from './Segmented.svelte';
 	import Skeleton from './Skeleton.svelte';
 	import TextField from './TextField.svelte';
+	import YearSetup from './YearSetup.svelte';
 
 	type Props = { transaction?: Transaction; onclose: () => void; action?: Snippet };
 
@@ -91,6 +96,7 @@
 	let categoriesFailure = $state('');
 	let categoryNotice = $state('');
 	let choices = $derived(categories?.groups[type] ?? []);
+	let newCategory = $state.raw<CategoryTarget>();
 
 	async function loadCategories(wanted: number) {
 		categoriesFailure = '';
@@ -116,6 +122,25 @@
 			categoryNotice = t.form.subcategoryMissing(secondary, wanted);
 			secondary = null;
 		}
+	}
+
+	/** Without leaving the form, where what was typed would be lost. */
+	function addCategory(parent?: string) {
+		const siblings = parent
+			? (choices.find((category) => category.name === parent)?.secondaries ?? [])
+			: choices;
+		newCategory = { type, parent, siblings: siblings.map(({ name }) => name) };
+		return openSheet('category');
+	}
+
+	async function categoryAdded(name: string | null) {
+		const parent = newCategory?.parent;
+		await closeSheet();
+		if (year !== null) await loadCategories(year);
+		const match = choices.find((category) => category.name === (parent ?? name));
+		if (!match) return; // loading failed: the form says so
+		primary = match.name;
+		secondary = parent === undefined ? null : name;
 	}
 
 	$effect(() => {
@@ -241,8 +266,13 @@
 					<div role="status" aria-label={t.common.loading}>
 						<Skeleton class="h-28 rounded-field" />
 					</div>
-				{:else if choices.length === 0}
-					<p class="text-muted">{t.form.noCategories(categories.year)}</p>
+				{:else if categories.groups.expense.length + categories.groups.income.length === 0}
+					{#key categories.year}
+						<YearSetup
+							year={categories.year}
+							onsaved={() => (year === null ? undefined : loadCategories(year))}
+						/>
+					{/key}
 				{:else}
 					<CategoryPicker
 						label={categories.year === new Date().getFullYear()
@@ -250,6 +280,7 @@
 							: t.form.categoryOf(categories.year)}
 						categories={choices}
 						error={submitted && primary === null ? t.form.categoryRequired : undefined}
+						onadd={addCategory}
 						bind:primary
 						bind:secondary
 					/>
@@ -292,3 +323,15 @@
 		</div>
 	</form>
 </FormScreen>
+
+<BottomSheet
+	open={page.state.sheet === 'category' && !!newCategory}
+	title={newCategory?.parent
+		? t.categories.addSubTo(newCategory.parent)
+		: t.categories.addTo[newCategory?.type ?? type]}
+	onclose={closeSheet}
+>
+	{#if page.state.sheet === 'category' && newCategory && year !== null}
+		<CategoryForm {year} target={newCategory} ondone={categoryAdded} />
+	{/if}
+</BottomSheet>

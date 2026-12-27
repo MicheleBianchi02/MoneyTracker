@@ -50,3 +50,23 @@ export function colorIndex(name: string, count: number): number {
 	for (const char of name) hash = (hash * 31 + char.codePointAt(0)!) >>> 0;
 	return hash % count;
 }
+
+export type NameProblem = 'empty' | 'duplicate';
+
+/**
+ * Checks a category's new name before sending it: the server answers with an unclear
+ * error, or accepts "food" next to "Food". siblings must not contain its own old name.
+ */
+export function categoryNameProblem(name: string, siblings: string[]): NameProblem | null {
+	const wanted = name.trim().toLowerCase();
+	if (!wanted) return 'empty';
+	return siblings.some((sibling) => sibling.trim().toLowerCase() === wanted) ? 'duplicate' : null;
+}
+
+/** The year to copy from: the closest one before, or else the closest one after. */
+export function yearToCopy(rows: CategoryRow[], year: number): number | null {
+	const years = rows.map((row) => row.year).filter((other) => other !== year);
+	const before = years.filter((other) => other < year);
+	if (before.length > 0) return Math.max(...before);
+	return years.length > 0 ? Math.min(...years) : null;
+}

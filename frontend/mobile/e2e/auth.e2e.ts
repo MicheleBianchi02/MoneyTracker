@@ -13,6 +13,9 @@ test('a new account works at once, survives a reload and can log out', async ({
 	await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
 	await page.getByRole('button', { name: 'Create account' }).click();
 
+	await expect(page).toHaveURL('/welcome');
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await page.getByRole('button', { name: 'Skip for now' }).click();
 	await expect(page).toHaveURL('/');
 	await expect(balance(page)).toBeVisible();
 	await page.reload();

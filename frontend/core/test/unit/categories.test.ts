@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+	categoryNameProblem,
 	colorIndex,
 	copyCategoriesToYear,
 	groupCategories,
+	yearToCopy,
 	type CategoryRow
 } from '../../src/index.ts';
 
@@ -85,5 +87,29 @@ describe('colorIndex', () => {
 		expect(colors).toEqual(names.map((name) => colorIndex(name, 10)));
 		expect(colors.every((color) => color >= 0 && color < 10)).toBe(true);
 		expect(new Set(colors).size).toBeGreaterThan(4);
+	});
+});
+
+describe('categoryNameProblem', () => {
+	it.each([
+		['Travel', null],
+		['', 'empty'],
+		['   ', 'empty'],
+		['Food', 'duplicate'],
+		[' food ', 'duplicate'],
+		['Food 2', null]
+	])('%j -> %j', (name, problem) => {
+		expect(categoryNameProblem(name, ['Food', 'Bar'])).toBe(problem);
+	});
+});
+
+describe('yearToCopy', () => {
+	const years = (...list: number[]) => list.map((year) => ({ ...rows[0]!, year }));
+
+	it('prefers the closest year before', () => {
+		expect(yearToCopy(years(2023, 2025, 2028), 2027)).toBe(2025);
+		expect(yearToCopy(years(2029, 2028), 2027)).toBe(2028);
+		expect(yearToCopy(years(2027), 2027)).toBeNull();
+		expect(yearToCopy([], 2027)).toBeNull();
 	});
 });

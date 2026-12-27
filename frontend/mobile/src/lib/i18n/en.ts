@@ -75,6 +75,76 @@ export const en = {
 		day: 'Day'
 	},
 
+	setup: {
+		title: 'Setup',
+		step: (step: number, count: number) => `Step ${step} of ${count}`,
+		currencyTitle: 'Your main currency',
+		currencyText: 'Totals are shown in this currency. You can add others later in Settings.',
+		next: 'Continue',
+		categoriesTitle: 'Your categories',
+		categoriesText: 'They tell you where your money goes.',
+		skip: 'Skip for now',
+
+		types: { expense: 'Expenses', income: 'Income' },
+		subcategoriesOf: (name: string) => `Subcategories of ${name}`,
+		own: { expense: 'Another expense category', income: 'Another income category' },
+		addOwn: { expense: 'Add expense category', income: 'Add income category' },
+		changeLater: 'You can change them at any time in Settings.',
+		chooseOne: 'Choose at least one category.',
+		saveCategories: 'Save categories',
+
+		emptyYear: (year: number) => `There are no categories for ${year} yet.`,
+		emptyYearText: 'Every year has its own, so changing them never touches the past.',
+		copyFrom: (year: number) => `Copy from ${year}`,
+		startFresh: 'Start fresh',
+		homeText: 'You need them to record transactions.',
+		homeAction: 'Set up categories',
+
+		/** common: chosen from the start. */
+		suggestions: {
+			expense: [
+				{ name: 'Food', common: true, secondaries: ['Groceries', 'Restaurant', 'Bar'] },
+				{ name: 'Home', common: true, secondaries: ['Rent', 'Bills'] },
+				{ name: 'Transport', common: true, secondaries: ['Fuel', 'Public transport'] },
+				{ name: 'Health', common: true, secondaries: [] },
+				{ name: 'Leisure', common: true, secondaries: [] },
+				{ name: 'Shopping', common: false, secondaries: ['Clothes', 'Electronics'] },
+				{ name: 'Travel', common: false, secondaries: [] },
+				{ name: 'Education', common: false, secondaries: [] },
+				{ name: 'Gifts', common: false, secondaries: [] }
+			],
+			income: [
+				{ name: 'Salary', common: true, secondaries: [] },
+				{ name: 'Gifts received', common: false, secondaries: [] },
+				{ name: 'Other income', common: false, secondaries: [] }
+			]
+		} satisfies Record<string, { name: string; common: boolean; secondaries: string[] }[]>
+	},
+
+	categories: {
+		title: 'Categories',
+		yearNote: (year: number) => `These are the categories of ${year}. Every year has its own.`,
+		none: {
+			expense: 'There are no expense categories yet.',
+			income: 'There are no income categories yet.'
+		},
+		add: 'Add category',
+		addTo: { expense: 'New expense category', income: 'New income category' },
+		addSub: 'Add subcategory',
+		addSubTo: (name: string) => `New subcategory of ${name}`,
+		new: 'New',
+		edit: 'Edit category',
+		editSub: 'Edit subcategory',
+		editName: (name: string) => `Edit ${name}`,
+		renameHint: 'The new name also appears on its transactions.',
+		deleteText: (name: string) => `Delete "${name}"? It can't be recovered.`,
+		deleteChildrenFirst: 'To delete this category, delete its subcategories first.',
+		problems: {
+			empty: 'Enter a name.',
+			duplicate: 'A category with this name already exists.'
+		}
+	},
+
 	period: {
 		label: 'Period',
 		kinds: { all: 'All', month: 'Month', year: 'Year', custom: 'Custom' },
@@ -122,7 +192,6 @@ export const en = {
 			`"${name}" doesn't exist in ${year}. Choose another category.`,
 		subcategoryMissing: (name: string, year: number) =>
 			`The subcategory "${name}" doesn't exist in ${year}.`,
-		noCategories: (year: number) => `There are no categories for ${year} yet.`,
 		subcategory: 'Subcategory',
 		noSubcategory: 'None',
 		name: 'Name',
@@ -136,9 +205,28 @@ export const en = {
 
 	settings: {
 		title: 'Settings',
+		categoriesText: 'Add, rename and delete, year by year',
+		currencies: 'Currencies',
+		mainCurrency: 'Main currency',
+		otherCurrencies: 'Other currencies',
+		addCurrency: 'Add a currency',
+		chooseCurrency: 'Choose…',
+		add: 'Add',
+		removeCurrency: (code: string) => `Remove ${code}`,
+		removeCurrencyNote: 'Removing a currency keeps the transactions that use it.',
+		numberFormat: 'Number format',
 		account: 'Account',
 		loggedInAs: (username: string) => `Logged in as ${username}`,
 		logout: 'Log out',
+		changeUsername: 'Change username',
+		newUsername: 'New username',
+		changePassword: 'Change password',
+		currentPassword: 'Current password',
+		newPassword: 'New password',
+		deleteAccount: 'Delete account',
+		deleteAccountText:
+			"All your transactions, categories and settings will be deleted. They can't be recovered.",
+		deleteEverything: 'Delete everything',
 		theme: 'Theme',
 		themes: { system: 'System', light: 'Light', dark: 'Dark' },
 		listView: 'Transaction list',

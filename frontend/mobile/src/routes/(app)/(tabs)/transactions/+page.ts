@@ -16,7 +16,7 @@ export const load: PageLoad = async ({ depends, parent, url }) => {
 	depends('app:transactions');
 	const listFilter = parseListFilter(url.searchParams);
 	const { currencies, settings } = await parent();
-	const codes = currencyCodes(currencies, settings);
+	const codes = settings.multi_currency_active.value ? currencyCodes(currencies, settings) : [];
 	if (listFilter.currency && !codes.includes(listFilter.currency)) delete listFilter.currency;
 	const { type, primary, secondary } = listFilter;
 	const filter: TransactionFilter = { ...periodRange(listFilter.period), type, primary, secondary };

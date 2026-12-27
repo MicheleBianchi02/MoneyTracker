@@ -7,10 +7,8 @@
 	import Button from '#lib/components/Button.svelte';
 	import TextField from '#lib/components/TextField.svelte';
 	import { t } from '#lib/i18n/index.ts';
+	import { isLongEnough, MIN_PASSWORD } from '#lib/password.ts';
 	import { startSession } from '#lib/session.ts';
-
-	// The server accepts anything, even an empty password, so the rules live here.
-	const MIN_PASSWORD = 8;
 
 	let username = $state('');
 	let password = $state('');
@@ -25,10 +23,9 @@
 		if (loading) return;
 		username = username.trim();
 		failure = '';
-		const longEnough = password.trim().length >= MIN_PASSWORD;
 		errors = {
 			username: username ? undefined : t.auth.newUsernameRequired,
-			password: longEnough ? undefined : t.auth.passwordTooShort(MIN_PASSWORD)
+			password: isLongEnough(password) ? undefined : t.auth.passwordTooShort(MIN_PASSWORD)
 		};
 		if (errors.username) return usernameInput?.focus();
 		if (errors.password) return passwordInput?.focus();

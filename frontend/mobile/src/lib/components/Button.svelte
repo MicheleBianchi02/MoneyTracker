@@ -22,7 +22,7 @@
 	disabled={disabled || loading}
 	aria-busy={loading}
 	class={[
-		'btn h-12 w-full text-base transition-transform active:scale-[0.97]',
+		'btn h-auto min-h-12 w-full py-2 text-base transition-transform active:scale-[0.97]',
 		{ primary: 'btn-primary', secondary: 'btn-secondary', danger: 'btn-error' }[variant]
 	]}
 	{...rest}

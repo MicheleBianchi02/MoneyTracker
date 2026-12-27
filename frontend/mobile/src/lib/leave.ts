@@ -6,10 +6,11 @@ import { resolve } from '$app/paths';
  * this one was opened directly, to the given screen.
  * Call it while the component is being created.
  */
-export function createLeave(fallback: '' | 'transactions') {
+export function createLeave(fallback: '' | 'transactions' | 'settings') {
 	let openedFromApp = false;
-	afterNavigate(({ from }) => {
-		if (from) openedFromApp = true;
+	afterNavigate(({ from, shallow }) => {
+		// Shallow: a sheet of this same screen was opened.
+		if (from && !shallow) openedFromApp = true;
 	});
 	return () => {
 		if (openedFromApp) history.back();

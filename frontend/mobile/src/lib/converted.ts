@@ -29,7 +29,11 @@ export async function convertRows(
 	};
 }
 
-/** The currencies to choose from. The default one is there even if it was removed. */
+/**
+ * The currencies to choose from, the default one first. Only that one for a user who
+ * turned the other currencies off.
+ */
 export function currencyCodes(currencies: Currency[], settings: Settings): string[] {
+	if (!settings.multi_currency_active.value) return [settings.default_currency.value];
 	return [...new Set([settings.default_currency.value, ...currencies.map(({ code }) => code)])];
 }
