@@ -221,7 +221,7 @@ def print_logs(log_file: str, interactive: bool = False, num_entries: int = 100)
 
         filtered.append(entry)
 
-    # --- Keep only the last `num_entries` ---
+    # --- Keep only the last num_entries ---
     if len(filtered) > num_entries:
         filtered = filtered[-num_entries:]
 

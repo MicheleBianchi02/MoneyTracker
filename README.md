@@ -99,13 +99,13 @@ The script will:
 
 1. **Download** `moneytracker-linux-x86_64.tar.gz` (or `aarch64`) from the [Releases](../../releases) page.
 
-2. **Extract** the bundle to a permanent location (e.g. `/opt`):
+2. **Extract** the bundle to a permanent location (e.g. `~/.local/` or `/opt/`):
 
    ```bash
    tar -xzf moneytracker-linux-x86_64.tar.gz -C ~/.local/
    ```
 
-   This creates `/opt/moneytracker/` containing the executable and its bundled runtime.
+   This creates `~/.local/moneytracker/` containing the executable and its bundled runtime.
 
 3. **Create a symlink** so the command is available system-wide:
 
@@ -207,7 +207,6 @@ The following improvements and new features are planned for future releases.
 - [ ] **Recurring transactions** — Define fixed periodic entries (e.g. monthly rent, annual subscriptions, regular salary) that are auto-logged on schedule, eliminating repetitive manual entry.
 - [ ] **CSV / bank statement import** — Allow users to import transactions directly from CSV or OFX exports provided by their bank, lowering the barrier to entry for users migrating from spreadsheets or other tools.
 - [ ] **Data export** — Export filtered transactions and summary reports to CSV or JSON for external analysis, backup, or migration.
-- [ ] **Spending trend visualisation** — Add in-TUI sparklines and trend indicators (using Rich's built-in rendering) to show month-over-month changes directly in the pivot tables without requiring a full GUI.
 
 ---
 
