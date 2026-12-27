@@ -1,0 +1,56 @@
+// Turns the summary endpoint's answer into chart and table data. Amounts are not
+// rounded here: round only when displaying, or totals stop adding up.
+import type { Summary } from './api/types.ts';
+import { monthKey } from './dates.ts';
+
+/** How the backend labels amounts recorded directly on the primary category. */
+const NO_SECONDARY = 'N/A';
+
+/** share goes from 0 to 1 and always refers to the overall total. */
+export type SecondaryTotal = { name: string | null; total: number; share: number };
+export type PrimaryTotal = {
+	name: string;
+	total: number;
+	share: number;
+	secondaries: SecondaryTotal[];
+};
+
+const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+const largestFirst = (a: { total: number }, b: { total: number }) => b.total - a.total;
+
+/** Twelve amounts, January first. Months without transactions are 0. */
+export function monthlyTotals(summary: Summary, year: number): number[] {
+	const months = Object.values(summary).flatMap((secondaries) => Object.values(secondaries));
+	return Array.from({ length: 12 }, (_, index) =>
+		sum(months.map((amounts) => amounts[monthKey(year, index + 1)] ?? 0))
+	);
+}
+
+/**
+ * Totals per category from largest to smallest, for the whole summary or for one
+ * month ("2026-03"). Categories without an amount are left out. A secondary named
+ * null holds what was recorded directly on the primary.
+ */
+export function categoryTotals(summary: Summary, month?: string): PrimaryTotal[] {
+	const primaries = Object.entries(summary)
+		.map(([name, bySecondary]) => {
+			const secondaries = Object.entries(bySecondary)
+				.map(([secondary, amounts]) => ({
+					name: secondary === NO_SECONDARY ? null : secondary,
+					total: month === undefined ? sum(Object.values(amounts)) : (amounts[month] ?? 0)
+				}))
+				.filter(({ total }) => total !== 0)
+				.sort(largestFirst);
+			return { name, total: sum(secondaries.map(({ total }) => total)), secondaries };
+		})
+		.filter(({ secondaries }) => secondaries.length > 0)
+		.sort(largestFirst);
+
+	const overall = sum(primaries.map(({ total }) => total));
+	const share = (total: number) => (overall === 0 ? 0 : total / overall);
+	return primaries.map((primary) => ({
+		...primary,
+		share: share(primary.total),
+		secondaries: primary.secondaries.map((item) => ({ ...item, share: share(item.total) }))
+	}));
+}

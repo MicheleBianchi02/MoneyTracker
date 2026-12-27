@@ -10,7 +10,8 @@
 		"check": "tsc --noEmit",
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
-		"test": "vitest run"
+		"test": "vitest run --dir test/unit",
+		"test:live": "vitest run --dir test/live"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",

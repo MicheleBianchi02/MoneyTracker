@@ -1,8 +1,27 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-test('the app shows core output and reaches the backend through the proxy', async ({ page }) => {
+// Needs the demo user: frontend/scripts/seed-demo.py
+async function logIn(page: Page, password: string) {
 	await page.goto('/');
-	await expect(page.getByText('1.234,50 €')).toBeVisible();
-	await page.getByRole('button', { name: 'Check backend' }).click();
-	await expect(page.getByRole('status')).toHaveText('Backend reachable');
+	await page.getByLabel('Username').fill('demo');
+	await page.getByLabel('Password').fill(password);
+	await page.getByRole('button', { name: 'Show balance' }).click();
+}
+
+test('logs in through the proxy and shows the balance', async ({ page }) => {
+	await logIn(page, 'demo-pass');
+	await expect(page.getByText('Balance this month')).toBeVisible();
+	await expect(page.locator('dd').first()).toHaveText(/^[+−] [\d,]+\.\d{2} EUR$/);
+});
+
+test('explains a wrong password', async ({ page }) => {
+	await logIn(page, 'wrong');
+	await expect(page.getByRole('alert')).toHaveText('Wrong username or password.');
+});
+
+test('explains when the backend is off', async ({ page }) => {
+	// The same answer that the Vite proxy gives when nothing listens on port 8000.
+	await page.route('/api/**', (route) => route.fulfill({ status: 502, body: '' }));
+	await logIn(page, 'demo-pass');
+	await expect(page.getByRole('alert')).toHaveText("Can't reach the server.");
 });

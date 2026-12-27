@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { copyCategoriesToYear, groupCategories, type CategoryRow } from '../../src/index.ts';
+
+const row = (
+	idPrimary: number,
+	primary: string,
+	idSecondary: number | null = null,
+	secondary: string | null = null,
+	type: 'income' | 'expense' = 'expense'
+): CategoryRow => ({
+	id_primary: idPrimary,
+	id_secondary: idSecondary,
+	id_user: 1,
+	year: 2026,
+	category_type: type,
+	primary,
+	secondary
+});
+
+// Like the backend, this lists a secondary before its own primary.
+const rows = [
+	row(1, 'Food', 11, 'Market'),
+	row(1, 'Food', 10, 'Bar'),
+	row(1, 'Food'),
+	row(3, 'Salary', null, null, 'income'),
+	row(2, 'Bills')
+];
+
+describe('copyCategoriesToYear', () => {
+	it('puts primaries first and changes only the year', () => {
+		const copy = copyCategoriesToYear(rows, 2027);
+		expect(copy.map(({ primary, secondary }) => [primary, secondary])).toEqual([
+			['Food', null],
+			['Salary', null],
+			['Bills', null],
+			['Food', 'Market'],
+			['Food', 'Bar']
+		]);
+		expect(copy[1]).toEqual({
+			year: 2027,
+			category_type: 'income',
+			primary: 'Salary',
+			secondary: null
+		});
+	});
+
+	it('leaves the original rows alone', () => {
+		copyCategoriesToYear(rows, 2027);
+		expect(rows.every(({ year }) => year === 2026)).toBe(true);
+	});
+});
+
+describe('groupCategories', () => {
+	it('splits by type, nests secondaries, sorts by name and keeps the right ids', () => {
+		expect(groupCategories(rows)).toEqual({
+			income: [{ id: 3, name: 'Salary', secondaries: [] }],
+			expense: [
+				{ id: 2, name: 'Bills', secondaries: [] },
+				{
+					id: 1,
+					name: 'Food',
+					secondaries: [
+						{ id: 10, name: 'Bar' },
+						{ id: 11, name: 'Market' }
+					]
+				}
+			]
+		});
+	});
+
+	it('handles a user without categories', () => {
+		expect(groupCategories([])).toEqual({ income: [], expense: [] });
+	});
+});

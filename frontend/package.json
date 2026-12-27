@@ -14,6 +14,7 @@
 		"lint": "npm run lint --workspaces",
 		"format": "npm run format --workspaces",
 		"test": "npm run test -w core",
-		"test:e2e": "npm run test:e2e -w mobile"
+		"test:e2e": "npm run test:e2e -w mobile",
+		"test:live": "npm run test:live -w core"
 	}
 }
