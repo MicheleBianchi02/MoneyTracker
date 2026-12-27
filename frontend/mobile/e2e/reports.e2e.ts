@@ -125,3 +125,63 @@ test('an empty year, an odd address and an error', async ({ page }) => {
 	await page.getByRole('button', { name: 'Try again' }).click();
 	await expect(page.getByRole('heading', { name: `Spent in ${YEAR}` })).toBeVisible();
 });
+
+test('the chart can show one category or subcategory, the table all of them', async ({
+	page,
+	backend
+}) => {
+	const requests: string[] = [];
+	page.on('request', (request) => {
+		if (request.url().includes('/api/')) requests.push(request.url());
+	});
+	const chart = page.getByLabel('Shown in the chart');
+	const options = chart.getByRole('option');
+	await expect(options).toHaveText([
+		'All categories',
+		'Old',
+		'Food',
+		'Food · Bar',
+		'Food · No subcategory'
+	]);
+	const table = await categories(page).innerText();
+	await chart.focus();
+	await chart.selectOption('Food · No subcategory');
+	await expect(total(page)).toHaveText('50.99\u00a0€');
+	await expect(chart).toBeFocused();
+	expect(sum(await page.getByRole('cell').allInnerTexts())).toBeCloseTo(50.99, 5);
+	expect(await categories(page).innerText()).toBe(table);
+
+	await month(page, 'December').click();
+	await expect(total(page)).toHaveText('0.99\u00a0€');
+	await page.reload();
+	await expect(total(page)).toHaveText('0.99\u00a0€');
+	await expect(chart.locator('option:checked')).toHaveText('Food · No subcategory');
+	await page.getByRole('button', { name: `Show all of ${LAST_YEAR}` }).click();
+	requests.length = 0;
+
+	await chart.selectOption('Food · Bar');
+	const { tot_expense } = await backend.call<{ tot_expense: number }>(
+		'GET',
+		`/transactions/balance/?to_currency=EUR&begin_date=${LAST_YEAR}-01-01&end_date=${LAST_YEAR}-12-31`
+	);
+	const others = 1000.25 + 50 + 0.99;
+	expect(read(await total(page).innerText())).toBeCloseTo(tot_expense - others, 1);
+	expect(requests).toEqual([]);
+
+	// Another year keeps the category, to compare them, also if it has none of it.
+	await page.getByRole('button', { name: 'Next year' }).click();
+	await expect(page.getByRole('heading', { name: `Spent in ${YEAR}` })).toBeVisible();
+	await expect(total(page)).toHaveText('0.00\u00a0€');
+	await expect(chart.locator('option:checked')).toHaveText('Food · Bar');
+	await chart.selectOption('All categories');
+	await expect(total(page)).toHaveText('7.00\u00a0€');
+	await expect(page).toHaveURL(`/reports?year=${YEAR}`);
+
+	// Income has categories of its own.
+	await page.getByRole('button', { name: 'Previous year' }).click();
+	await chart.selectOption('Old');
+	await expect(total(page)).toHaveText('1,000.25\u00a0€');
+	await page.getByText('Income', { exact: true }).click();
+	await expect(options).toHaveText(['All categories', 'Salary']);
+	await expect(total(page)).toHaveText('2,000.00\u00a0€');
+});

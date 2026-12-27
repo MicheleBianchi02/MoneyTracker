@@ -5,6 +5,7 @@
 		listFilterQuery,
 		monthKey,
 		type PrimaryTotal,
+		type ReportCategory,
 		type TransactionType
 	} from '@moneytracker/core';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
@@ -14,10 +15,10 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Amount from '#lib/components/Amount.svelte';
-	import BarChart from '#lib/components/BarChart.svelte';
 	import CurrencyPill from '#lib/components/CurrencyPill.svelte';
 	import ErrorState from '#lib/components/ErrorState.svelte';
 	import RateWarning from '#lib/components/RateWarning.svelte';
+	import ReportChart from '#lib/components/ReportChart.svelte';
 	import Segmented from '#lib/components/Segmented.svelte';
 	import ShareBar from '#lib/components/ShareBar.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
@@ -34,9 +35,15 @@
 		const number = Number(page.url.searchParams.get('month'));
 		return Number.isInteger(number) && number >= 1 && number <= 12 ? number : undefined;
 	});
+	/** Of the chart. An empty secondary means none. */
+	let category = $derived.by((): ReportCategory | undefined => {
+		const primary = page.url.searchParams.get('primary');
+		if (!primary) return undefined;
+		const secondary = page.url.searchParams.get('secondary');
+		return secondary === null ? { primary } : { primary, secondary: secondary || null };
+	});
 	let period = $derived(month ? formatMonth(year, month) : String(year));
 
-	const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 	const monthOf = (inYear: number, number: number | undefined) =>
 		number === undefined ? undefined : monthKey(inYear, number);
 	const types: TransactionType[] = ['expense', 'income'];
@@ -48,16 +55,20 @@
 		year: number;
 		type: TransactionType;
 		month: number | undefined;
+		category: ReportCategory | undefined;
 		currency: string | undefined;
 	};
 
 	/** Everything chosen is part of the address, so a reload or coming back keeps it. */
 	function choose(change: Partial<Choice>) {
-		const next: Choice = { year, type, month, currency: chosenCurrency, ...change };
+		const next: Choice = { year, type, month, category, currency: chosenCurrency, ...change };
+		const { primary, secondary } = next.category ?? {};
 		const query = [
 			`year=${next.year}`,
 			next.type === 'income' && 'type=income',
 			next.month && `month=${next.month}`,
+			primary && `primary=${encodeURIComponent(primary)}`,
+			secondary !== undefined && `secondary=${encodeURIComponent(secondary ?? '')}`,
 			next.currency && next.currency !== codes[0] && `currency=${next.currency}`
 		];
 		return goto(resolve(`/(app)/(tabs)/reports?${query.filter(Boolean).join('&')}`), {
@@ -84,7 +95,8 @@
 
 	beforeNavigate(({ to }) => {
 		// Only through a category: the tab of the list has no filter.
-		if (!to?.url.searchParams.has('primary')) return;
+		if (to?.url.pathname !== resolve('transactions')) return;
+		if (!to.url.searchParams.has('primary')) return;
 		reportMemory.leaving = true;
 		reportMemory.opened = opened;
 	});
@@ -188,7 +200,7 @@
 	label={t.form.type}
 	options={types.map((value) => ({ value, label: t.setup.types[value] }))}
 	value={type}
-	onchange={(choice: TransactionType) => choose({ type: choice })}
+	onchange={(choice: TransactionType) => choose({ type: choice, category: undefined })}
 />
 
 {#await data.report}
@@ -196,7 +208,7 @@
 		<Skeleton class="h-80 rounded-box" />
 		<Skeleton class="h-64 rounded-box" />
 	</div>
-{:then { summary, months, ratesValid }}
+{:then { summary, ratesValid }}
 	{#if Object.keys(summary).length === 0}
 		<div class="animate-fade surface">
 			<StateMessage
@@ -207,40 +219,7 @@
 		</div>
 	{:else}
 		{#if !ratesValid}<RateWarning />{/if}
-		<section class="animate-fade surface p-4 pb-2">
-			<div aria-live="polite">
-				<h2 class="text-caption text-muted">{t.reports.total[type](period)}</h2>
-				<p class="text-[min(1.75rem,9vw)] leading-tight font-bold break-words">
-					<Amount
-						value={month ? (months[month - 1] ?? 0) : sum(months)}
-						{currency}
-						tone="unsigned"
-					/>
-				</p>
-			</div>
-			<div class="mt-5">
-				<BarChart
-					title={t.reports.total[type](String(year))}
-					values={months}
-					{currency}
-					selected={month}
-					onselect={(choice: number | undefined) => choose({ month: choice })}
-				/>
-			</div>
-			<div class="flex min-h-12 items-center">
-				{#if month}
-					<button
-						type="button"
-						class="min-h-12 rounded-field text-left font-medium text-primary"
-						onclick={() => choose({ month: undefined })}
-					>
-						{t.reports.wholeYear(year)}
-					</button>
-				{:else}
-					<p class="text-caption text-muted">{t.reports.monthHint}</p>
-				{/if}
-			</div>
-		</section>
+		<ReportChart {summary} {year} {type} {month} {category} {currency} onchoose={choose} />
 
 		<section class="animate-fade surface p-4 pb-2">
 			<h2 class="mb-1 font-semibold">{t.home.byCategory}</h2>

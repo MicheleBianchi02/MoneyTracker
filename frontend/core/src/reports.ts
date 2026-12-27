@@ -18,9 +18,25 @@ export type PrimaryTotal = {
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 const largestFirst = (a: { total: number }, b: { total: number }) => b.total - a.total;
 
-/** Twelve amounts, January first. Months without transactions are 0. */
-export function monthlyTotals(summary: Summary, year: number): number[] {
-	const months = Object.values(summary).flatMap((secondaries) => Object.values(secondaries));
+/**
+ * A primary with all its subcategories, or only one of these. A secondary that is null
+ * means what was recorded directly on the primary.
+ */
+export type ReportCategory = { primary: string; secondary?: string | null };
+
+/**
+ * Twelve amounts, January first, of one category or of all. Months without transactions
+ * are 0.
+ */
+export function monthlyTotals(summary: Summary, year: number, category?: ReportCategory): number[] {
+	const months = Object.entries(summary)
+		.filter(([primary]) => !category || primary === category.primary)
+		.flatMap(([, secondaries]) => Object.entries(secondaries))
+		.filter(
+			([secondary]) =>
+				category?.secondary === undefined || secondary === (category.secondary ?? NO_SECONDARY)
+		)
+		.map(([, amounts]) => amounts);
 	return Array.from({ length: 12 }, (_, index) =>
 		sum(months.map((amounts) => amounts[monthKey(year, index + 1)] ?? 0))
 	);
@@ -78,3 +94,21 @@ export function chartScale(highest: number): number[] {
 	const step = power * ([5, 2, 1].find((factor) => factor * power <= target / 2) ?? 1);
 	return Array.from({ length: Math.ceil(target / step) + 1 }, (_, index) => index * step);
 }
+
+/**
+ * The categories a chart can show, each followed by its subcategories, from largest to
+ * smallest. The chosen one is always there, even if this year has none of it.
+ */
+export function reportCategories(summary: Summary, chosen?: ReportCategory): ReportCategory[] {
+	const all = categoryTotals(summary).flatMap(({ name: primary, secondaries }) => [
+		{ primary },
+		...(secondaries.some(({ name }) => name !== null)
+			? secondaries.map(({ name: secondary }) => ({ primary, secondary }))
+			: [])
+	]);
+	const missing = chosen && !all.some((category) => isSameCategory(category, chosen));
+	return missing ? [chosen, ...all] : all;
+}
+
+export const isSameCategory = (a: ReportCategory, b: ReportCategory) =>
+	a.primary === b.primary && a.secondary === b.secondary;

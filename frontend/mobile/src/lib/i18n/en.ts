@@ -247,6 +247,9 @@ export const en = {
 			expense: (period: string) => `Spent in ${period}`,
 			income: (period: string) => `Earned in ${period}`
 		},
+		chartCategory: 'Shown in the chart',
+		allCategories: 'All categories',
+		subcategory: (primary: string, secondary: string) => `${primary} · ${secondary}`,
 		chooseMonth: 'Choose a month',
 		monthHint: 'Tap a month to see only its categories.',
 		wholeYear: (year: number) => `Show all of ${year}`,

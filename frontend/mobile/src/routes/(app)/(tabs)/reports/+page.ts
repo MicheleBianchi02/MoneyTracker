@@ -1,10 +1,10 @@
-import { monthlyTotals, yearRange, type TransactionType } from '@moneytracker/core';
+import { yearRange, type TransactionType } from '@moneytracker/core';
 import { api } from '#lib/api.ts';
 import { currencyCodes } from '#lib/converted.ts';
 import { reportMemory } from '#lib/report-memory.ts';
 import type { PageLoad } from './$types';
 
-/** The month is not read here: choosing one needs no new request. */
+/** Month and category are not read here: choosing them needs no new request. */
 export const load: PageLoad = async ({ depends, parent, url }) => {
 	depends('app:transactions');
 	const text = url.searchParams.get('year') ?? '';
@@ -19,7 +19,6 @@ export const load: PageLoad = async ({ depends, parent, url }) => {
 
 	const report = api.getSummary(currency, type, yearRange(year)).then(({ summary, is_valid }) => ({
 		summary,
-		months: monthlyTotals(summary, year),
 		ratesValid: is_valid
 	}));
 	report.catch(() => {}); // the page shows the error itself

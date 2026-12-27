@@ -4,6 +4,8 @@ import {
 	chartScale,
 	cumulativeExpenses,
 	monthlyTotals,
+	reportCategories,
+	type ReportCategory,
 	type Summary
 } from '../../src/index.ts';
 
@@ -15,6 +17,17 @@ const summary: Summary = {
 describe('monthlyTotals', () => {
 	it('adds up all categories and fills missing months with 0', () => {
 		expect(monthlyTotals(summary, 2026)).toEqual([170, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30]);
+	});
+
+	it('can be limited to a category or a subcategory', () => {
+		const ends = (category: ReportCategory) => {
+			const months = monthlyTotals(summary, 2026, category);
+			return [months[0], months[11]];
+		};
+		expect(ends({ primary: 'Food' })).toEqual([30, 30]);
+		expect(ends({ primary: 'Food', secondary: 'Market' })).toEqual([30, 20]);
+		expect(ends({ primary: 'Food', secondary: null })).toEqual([0, 10]);
+		expect(ends({ primary: 'Travel' })).toEqual([0, 0]);
 	});
 
 	it('ignores other years and handles an empty summary', () => {
@@ -100,5 +113,28 @@ describe('chartScale', () => {
 		[1900, [0, 500, 1000, 1500, 2000]]
 	])('%d', (highest, lines) => {
 		expect(chartScale(highest)).toEqual(lines);
+	});
+});
+
+describe('reportCategories', () => {
+	const food = [
+		{ primary: 'Food' },
+		{ primary: 'Food', secondary: 'Market' },
+		{ primary: 'Food', secondary: null }
+	];
+
+	it('lists subcategories below their category, and only if there are any', () => {
+		expect(reportCategories({ ...summary, Health: { 'N/A': { '2026-05': 1 } } })).toEqual([
+			{ primary: 'Home' },
+			{ primary: 'Home', secondary: 'Rent' },
+			...food,
+			{ primary: 'Health' }
+		]);
+	});
+
+	it('keeps the chosen one, once', () => {
+		const onlyFood: Summary = { Food: summary['Food']! };
+		expect(reportCategories(onlyFood, { primary: 'Food', secondary: null })).toEqual(food);
+		expect(reportCategories(onlyFood, { primary: 'Old' })).toEqual([{ primary: 'Old' }, ...food]);
 	});
 });
