@@ -1,2 +1,169 @@
 @import 'tailwindcss';
-@plugin 'daisyui';
+
+/*
+ * Design tokens. Components use only these names, never raw colours.
+ * Without a data-theme attribute, the phone's own light or dark setting decides.
+ */
+@plugin 'daisyui' {
+	themes: false;
+	logs: false;
+}
+
+@plugin 'daisyui/theme' {
+	name: 'mt-light';
+	default: true;
+	color-scheme: light;
+
+	--color-base-100: #ffffff;
+	--color-base-200: #f4f5fa;
+	--color-base-300: #e3e5ef;
+	--color-base-content: #1b1e2b;
+	--color-primary: #4f46e5;
+	--color-primary-content: #ffffff;
+	--color-secondary: #e3e5ef;
+	--color-secondary-content: #1b1e2b;
+	--color-accent: #4f46e5;
+	--color-accent-content: #ffffff;
+	--color-neutral: #1b1e2b;
+	--color-neutral-content: #ffffff;
+	--color-info: #4f46e5;
+	--color-info-content: #ffffff;
+	--color-success: #15803d;
+	--color-success-content: #ffffff;
+	--color-warning: #b45309;
+	--color-warning-content: #ffffff;
+	--color-error: #c81e1e;
+	--color-error-content: #ffffff;
+
+	--mt-muted: #5f6579;
+	--mt-income: #15803d;
+	--mt-expense: #c81e1e;
+	--mt-card-border: transparent;
+	--mt-shadow-near: 0 1px 2px rgb(27 30 43 / 0.05);
+	--mt-shadow-far: 0 6px 20px rgb(27 30 43 / 0.06);
+
+	--radius-selector: 0.875rem;
+	--radius-field: 0.875rem;
+	--radius-box: 1.25rem;
+	--size-selector: 0.25rem;
+	--size-field: 0.25rem;
+	--border: 1px;
+	--depth: 0;
+	--noise: 0;
+}
+
+@plugin 'daisyui/theme' {
+	name: 'mt-dark';
+	prefersdark: true;
+	color-scheme: dark;
+
+	--color-base-100: #1a1d27;
+	--color-base-200: #0f1117;
+	--color-base-300: #2b2f3d;
+	--color-base-content: #eceef6;
+	--color-primary: #a5b4fc;
+	--color-primary-content: #1e1b4b;
+	--color-secondary: #2b2f3d;
+	--color-secondary-content: #eceef6;
+	--color-accent: #a5b4fc;
+	--color-accent-content: #1e1b4b;
+	--color-neutral: #eceef6;
+	--color-neutral-content: #1b1e2b;
+	--color-info: #a5b4fc;
+	--color-info-content: #1e1b4b;
+	--color-success: #4ade80;
+	--color-success-content: #0f1117;
+	--color-warning: #fbbf24;
+	--color-warning-content: #0f1117;
+	--color-error: #f98080;
+	--color-error-content: #0f1117;
+
+	--mt-muted: #a0a6ba;
+	--mt-income: #4ade80;
+	--mt-expense: #f98080;
+	/* Shadows barely show on a dark background, so cards get a border instead. */
+	--mt-card-border: #2b2f3d;
+	--mt-shadow-near: 0 0 transparent;
+	--mt-shadow-far: 0 0 transparent;
+
+	--radius-selector: 0.875rem;
+	--radius-field: 0.875rem;
+	--radius-box: 1.25rem;
+	--size-selector: 0.25rem;
+	--size-field: 0.25rem;
+	--border: 1px;
+	--depth: 0;
+	--noise: 0;
+}
+
+@theme inline {
+	--color-muted: var(--mt-muted);
+	--color-income: var(--mt-income);
+	--color-expense: var(--mt-expense);
+	--shadow-card: var(--mt-shadow-near), var(--mt-shadow-far);
+}
+
+@theme {
+	/* The balance card and the logo look the same in both themes. */
+	--color-hero-from: #4f46e5;
+	--color-hero-to: #6d5ae8;
+	--color-hero-content: #ffffff;
+
+	--text-caption: 0.8125rem;
+	--text-title: 1.375rem;
+
+	--animate-page: page-enter 180ms ease-out;
+	--animate-fade: fade-in 180ms ease-out;
+
+	@keyframes page-enter {
+		from {
+			opacity: 0;
+			transform: translateY(6px);
+		}
+	}
+	@keyframes fade-in {
+		from {
+			opacity: 0;
+		}
+	}
+}
+
+@utility surface {
+	border: 1px solid var(--mt-card-border);
+	border-radius: var(--radius-box);
+	background: var(--color-base-100);
+	box-shadow: var(--shadow-card);
+}
+
+@utility hero-gradient {
+	background: linear-gradient(135deg, var(--color-hero-from), var(--color-hero-to));
+	color: var(--color-hero-content);
+}
+
+@layer base {
+	body {
+		min-height: 100dvh;
+		background: var(--color-base-200);
+		color: var(--color-base-content);
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	h1 {
+		font-size: var(--text-title);
+		font-weight: 600;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--color-primary);
+		outline-offset: 2px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	::before,
+	::after {
+		animation: none !important;
+		transition: none !important;
+	}
+}
