@@ -1,0 +1,19 @@
+{
+	"name": "moneytracker-frontend",
+	"private": true,
+	"type": "module",
+	"workspaces": [
+		"core",
+		"mobile"
+	],
+	"scripts": {
+		"api:types": "npx -y openapi-typescript@7.13.0 ../docs/openapi.json -o core/src/api/schema.d.ts",
+		"dev": "npm run dev -w mobile",
+		"build": "npm run build -w mobile",
+		"check": "npm run check --workspaces",
+		"lint": "npm run lint --workspaces",
+		"format": "npm run format --workspaces",
+		"test": "npm run test -w core",
+		"test:e2e": "npm run test:e2e -w mobile"
+	}
+}

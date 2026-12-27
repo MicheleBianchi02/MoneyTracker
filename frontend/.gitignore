@@ -1,0 +1,7 @@
+node_modules/
+.svelte-kit/
+build/
+.dev/
+test-results/
+playwright-report/
+!lib/
