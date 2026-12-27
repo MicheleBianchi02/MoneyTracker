@@ -7,11 +7,11 @@
 		type Month
 	} from '@moneytracker/core';
 	import CalendarOff from '@lucide/svelte/icons/calendar-off';
-	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Amount from '#lib/components/Amount.svelte';
 	import Button from '#lib/components/Button.svelte';
+	import CurrencyPill from '#lib/components/CurrencyPill.svelte';
 	import ErrorState from '#lib/components/ErrorState.svelte';
 	import MonthSwitcher from '#lib/components/MonthSwitcher.svelte';
 	import RateWarning from '#lib/components/RateWarning.svelte';
@@ -76,24 +76,14 @@
 		<div class="flex items-start justify-between">
 			<h2 class="text-caption">{t.home.balance}</h2>
 			{#if codes.length > 1}
-				<!-- Taller than it looks, to be easy to tap. -->
-				<div class="relative -mt-3 -mr-2 grid h-12 items-center">
-					<select
-						aria-label={t.home.currency}
-						class="peer absolute inset-0 cursor-pointer opacity-0"
+				<div class="-mt-3 -mr-2">
+					<CurrencyPill
+						label={t.home.currency}
+						{codes}
 						value={currency}
-						onchange={({ currentTarget }) =>
-							goto(homeAddress(month, currentTarget.value), { replace: true, reset: false })}
-					>
-						{#each codes as code (code)}<option>{code}</option>{/each}
-					</select>
-					<span
-						class="pointer-events-none flex items-center gap-1 rounded-full bg-white/15 py-1 pr-2 pl-3 text-caption font-semibold peer-focus-visible:outline-2 peer-focus-visible:outline-white"
-						aria-hidden="true"
-					>
-						{currency}
-						<ChevronDown size={16} />
-					</span>
+						onchange={(code: string) =>
+							goto(homeAddress(month, code), { replace: true, reset: false })}
+					/>
 				</div>
 			{/if}
 		</div>

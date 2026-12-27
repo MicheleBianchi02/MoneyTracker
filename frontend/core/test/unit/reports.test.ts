@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	categoryTotals,
+	chartScale,
 	cumulativeExpenses,
 	monthlyTotals,
 	type Summary
@@ -69,5 +70,35 @@ describe('cumulativeExpenses', () => {
 	it('adds up day by day, only that month and only until the last day', () => {
 		expect(cumulativeExpenses(values, { year: 2026, month: 12 }, 4)).toEqual([10, 10, 16, 16]);
 		expect(cumulativeExpenses([], { year: 2026, month: 12 }, 2)).toEqual([0, 0]);
+	});
+});
+
+describe('totals of a year', () => {
+	it('are the same by month and by category, also with cents', () => {
+		const cents: Summary = {
+			A: { X: { '2026-01': 0.1, '2026-02': 0.2 }, 'N/A': { '2026-02': 1234.56 } },
+			B: { 'N/A': { '2026-01': 99.99, '2026-07': 0.01 } }
+		};
+		const total = (values: number[]) => values.reduce((sum, value) => sum + value, 0);
+		const months = monthlyTotals(cents, 2026);
+		expect(total(months)).toBeCloseTo(1334.86, 8);
+		expect(total(categoryTotals(cents).map((item) => item.total))).toBeCloseTo(1334.86, 8);
+		expect(total(categoryTotals(cents).map((item) => item.share))).toBeCloseTo(1, 8);
+		months.forEach((value, index) => {
+			const month = categoryTotals(cents, `2026-${String(index + 1).padStart(2, '0')}`);
+			expect(total(month.map((item) => item.total))).toBeCloseTo(value, 8);
+		});
+	});
+});
+
+describe('chartScale', () => {
+	it.each([
+		[0, [0, 0.5, 1]],
+		[7, [0, 2, 4, 6, 8]],
+		[100, [0, 50, 100]],
+		[170, [0, 50, 100, 150, 200]],
+		[1900, [0, 500, 1000, 1500, 2000]]
+	])('%d', (highest, lines) => {
+		expect(chartScale(highest)).toEqual(lines);
 	});
 });

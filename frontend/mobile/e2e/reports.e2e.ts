@@ -1,0 +1,127 @@
+import { expect, openApp, test, YEAR, type Page } from './fixtures.ts';
+
+const LAST_YEAR = YEAR - 1;
+const section = (page: Page, name: string | RegExp) =>
+	page.locator('section', { has: page.getByRole('heading', { name }) });
+const total = (page: Page) =>
+	section(page, /^(Spent|Earned) in/)
+		.locator('p')
+		.first();
+const categories = (page: Page) => section(page, 'By category');
+const month = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+/** "1,234.50 €" -> 1234.5 */
+const read = (text: string) => Number(text.replace(/[^\d.]/g, ''));
+const sum = (texts: string[]) => texts.reduce((all, text) => all + read(text), 0);
+
+test.beforeEach(async ({ page, account, backend }) => {
+	await backend.categories(LAST_YEAR, 'income', ['Salary']);
+	await backend.add([
+		{ tr_date: `${LAST_YEAR}-01-01`, value: 100.1, secondary: 'Bar', name: 'New year' },
+		{ tr_date: `${LAST_YEAR}-03-31`, value: 1000.25, primary: 'Old', name: 'March' },
+		{ tr_date: `${LAST_YEAR}-03-05`, value: 50, name: 'Snack' },
+		{ tr_date: `${LAST_YEAR}-03-06`, value: 30, currency: 'USD', secondary: 'Bar', name: 'Beer' },
+		{ tr_date: `${LAST_YEAR}-12-31`, value: 0.99, name: 'Candy' },
+		{ tr_date: `${LAST_YEAR}-03-10`, value: 2000, tr_type: 'income', primary: 'Salary' },
+		{ tr_date: `${YEAR}-01-01`, value: 7 }
+	]);
+	await openApp(page, account);
+	await page.getByRole('link', { name: 'Reports' }).click();
+	await expect(total(page)).toHaveText('7.00\u00a0€');
+	await page.getByRole('button', { name: 'Previous year' }).click();
+	await expect(page.getByRole('heading', { name: `Spent in ${LAST_YEAR}` })).toBeVisible();
+});
+
+test('months, categories and the backend agree on the total', async ({ page, backend }) => {
+	const balance = await backend.call<{ tot_expense: number }>(
+		'GET',
+		`/transactions/balance/?to_currency=EUR&begin_date=${LAST_YEAR}-01-01&end_date=${LAST_YEAR}-12-31`
+	);
+	expect(read(await total(page).innerText())).toBeCloseTo(balance.tot_expense, 1);
+	const cells = await page.getByRole('cell').allInnerTexts();
+	expect(cells).toHaveLength(12);
+	expect(sum(cells)).toBeCloseTo(balance.tot_expense, 1);
+	const rows = categories(page).locator(
+		'ul > li .font-semibold.tabular-nums, ul > li .font-semibold > .tabular-nums'
+	);
+	await expect(rows).toHaveCount(2);
+	expect(sum(await rows.allInnerTexts())).toBeCloseTo(balance.tot_expense, 1);
+	await expect(categories(page).getByRole('listitem').first()).toContainText('Old');
+});
+
+test('a month filters the categories without asking the backend again', async ({ page }) => {
+	const requests: string[] = [];
+	page.on('request', (request) => {
+		if (request.url().includes('/api/')) requests.push(request.url());
+	});
+	await month(page, 'January').click();
+	await expect(page.getByRole('heading', { name: `Spent in January ${LAST_YEAR}` })).toBeVisible();
+	await expect(total(page)).toHaveText('100.10\u00a0€');
+	await expect(month(page, 'January')).toHaveAttribute('aria-pressed', 'true');
+	await expect(categories(page).getByRole('listitem')).toHaveCount(1);
+	await expect(categories(page)).toContainText('100%');
+
+	await month(page, 'February').click();
+	await expect(page.getByText(`There are no expenses in February ${LAST_YEAR}.`)).toBeVisible();
+	await month(page, 'February').click(); // again: the whole year
+	await expect(page.getByRole('heading', { name: `Spent in ${LAST_YEAR}` })).toBeVisible();
+	await month(page, 'December').click();
+	await page.getByRole('button', { name: `Show all of ${LAST_YEAR}` }).click();
+	await expect(categories(page).getByRole('listitem')).toHaveCount(2);
+	expect(requests).toEqual([]);
+});
+
+test('from a category to its transactions, and back to the same place', async ({ page }) => {
+	await month(page, 'March').click();
+	await categories(page).getByRole('button', { name: 'Food' }).click();
+	const inside = page.getByRole('list', { name: 'Subcategories of Food' });
+	await expect(inside).toContainText('No subcategory');
+	await inside.getByRole('link', { name: 'Bar' }).click();
+	await expect(page).toHaveURL(
+		`/transactions?period=${LAST_YEAR}-03&type=expense&primary=Food&secondary=Bar`
+	);
+	const list = page.getByRole('main').getByRole('listitem');
+	await expect(list).toHaveCount(1);
+	await expect(list).toContainText('Beer');
+
+	await page.goBack();
+	await expect(inside).toBeVisible();
+	await expect(month(page, 'March')).toHaveAttribute('aria-pressed', 'true');
+	await inside.getByRole('link', { name: 'See transactions' }).click();
+	await expect(list).toHaveCount(2);
+
+	// A category without subcategories has nothing to open.
+	await page.goBack();
+	await month(page, 'March').click();
+	await categories(page).getByRole('link', { name: 'Old' }).click();
+	await expect(page).toHaveURL(`/transactions?period=${LAST_YEAR}&type=expense&primary=Old`);
+});
+
+test('income, currency and month survive a reload', async ({ page, backend }) => {
+	await page.getByText('Income', { exact: true }).click();
+	await expect(page.getByRole('heading', { name: `Earned in ${LAST_YEAR}` })).toBeVisible();
+	await month(page, 'March').click();
+	await page.getByLabel('Currency of this screen').selectOption('USD');
+	await expect(total(page)).toContainText('$');
+	await page.reload();
+	await expect(page.getByRole('heading', { name: `Earned in March ${LAST_YEAR}` })).toBeVisible();
+	const { tot_income } = await backend.call<{ tot_income: number }>(
+		'GET',
+		`/transactions/balance/?to_currency=USD&begin_date=${LAST_YEAR}-03-01&end_date=${LAST_YEAR}-03-31`
+	);
+	expect(read(await total(page).innerText())).toBeCloseTo(tot_income, 1);
+	await expect(categories(page).getByRole('link', { name: 'Salary' })).toContainText('100%');
+
+	await page.getByRole('link', { name: 'Reports' }).click(); // the tab starts again
+	await expect(page.getByRole('heading', { name: `Spent in ${YEAR}` })).toBeVisible();
+});
+
+test('an empty year, an odd address and an error', async ({ page }) => {
+	await page.goto(`/reports?year=${YEAR - 4}&month=13`);
+	await expect(page.getByText(`There are no expenses in ${YEAR - 4}.`)).toBeVisible();
+	await page.route('/api/transactions/summary/**', (route) => route.abort());
+	await page.goto('/reports?year=abc&type=x&currency=GBP');
+	await expect(page.getByText("Can't reach the server.")).toBeVisible();
+	await page.unroute('/api/transactions/summary/**');
+	await page.getByRole('button', { name: 'Try again' }).click();
+	await expect(page.getByRole('heading', { name: `Spent in ${YEAR}` })).toBeVisible();
+});

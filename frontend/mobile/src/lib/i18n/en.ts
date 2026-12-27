@@ -242,9 +242,20 @@ export const en = {
 	},
 
 	// Temporary: replaced as the screens are built.
-	comingSoon: {
-		title: 'Coming soon',
-		reports: 'Charts by month and category will appear here.'
+	reports: {
+		total: {
+			expense: (period: string) => `Spent in ${period}`,
+			income: (period: string) => `Earned in ${period}`
+		},
+		chooseMonth: 'Choose a month',
+		monthHint: 'Tap a month to see only its categories.',
+		wholeYear: (year: number) => `Show all of ${year}`,
+		noSubcategory: 'No subcategory',
+		seeTransactions: 'See transactions',
+		empty: {
+			expense: (period: string) => `There are no expenses in ${period}.`,
+			income: (period: string) => `There is no income in ${period}.`
+		}
 	}
 };
 

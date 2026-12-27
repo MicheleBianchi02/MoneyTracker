@@ -27,7 +27,7 @@ export function formatDay(iso: string): string {
 		.replace(',', '');
 }
 
-export function monthName(month: number, style: 'short' | 'long'): string {
+export function monthName(month: number, style: 'narrow' | 'short' | 'long'): string {
 	return new Date(2000, month - 1).toLocaleDateString(locale, { month: style });
 }
 
@@ -43,4 +43,10 @@ export function formatDate(iso: string): string {
 /** "1.5K", for the scale of a chart. */
 export function formatCompact(value: number): string {
 	return value.toLocaleString(locale, { notation: 'compact' });
+}
+
+/** A part of a total, from 0 to 1: "34%", or "<1%" instead of a misleading "0%". */
+export function formatShare(share: number): string {
+	const percent = (value: number) => value.toLocaleString(locale, { style: 'percent' });
+	return share > 0 && share < 0.005 ? `<${percent(0.01)}` : percent(share);
 }

@@ -3,7 +3,7 @@
 	same day, so half a month is never compared with a whole one.
 -->
 <script lang="ts">
-	import { addMonths, daysInMonth, type Month } from '@moneytracker/core';
+	import { addMonths, chartScale, daysInMonth, type Month } from '@moneytracker/core';
 	import { formatCompact, monthName, t } from '#lib/i18n/index.ts';
 	import Amount from './Amount.svelte';
 
@@ -25,18 +25,8 @@
 	let previousMonth = $derived(addMonths(month, -1));
 	let days = $derived(Math.max(daysInMonth(month), previous.length));
 
-	/** A round distance between the grid lines, so that there are two to four. */
-	let step = $derived.by(() => {
-		const highest = Math.max(current.at(-1) ?? 0, previous.at(-1) ?? 0, 1);
-		const power = 10 ** Math.floor(Math.log10(highest / 2));
-		return power * ([5, 2, 1].find((factor) => factor * power <= highest / 2) ?? 1);
-	});
-	let top = $derived(
-		Math.ceil(Math.max(current.at(-1) ?? 0, previous.at(-1) ?? 0, 1) / step) * step
-	);
-	let gridLines = $derived(
-		Array.from({ length: Math.round(top / step) + 1 }, (_, index) => index * step)
-	);
+	let gridLines = $derived(chartScale(Math.max(current.at(-1) ?? 0, previous.at(-1) ?? 0)));
+	let top = $derived(gridLines.at(-1) ?? 1);
 
 	const x = (someDay: number) => ((someDay - 1) / (days - 1)) * 100;
 	const y = (value: number) => HEIGHT - (value / top) * HEIGHT;

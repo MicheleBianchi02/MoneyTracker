@@ -70,3 +70,11 @@ export function cumulativeExpenses(
 	let total = 0;
 	return days.map((value) => (total += value));
 }
+
+/** Round values for the grid lines of a chart, from 0 to at least the highest one. */
+export function chartScale(highest: number): number[] {
+	const target = Math.max(highest, 1);
+	const power = 10 ** Math.floor(Math.log10(target / 2));
+	const step = power * ([5, 2, 1].find((factor) => factor * power <= target / 2) ?? 1);
+	return Array.from({ length: Math.ceil(target / step) + 1 }, (_, index) => index * step);
+}

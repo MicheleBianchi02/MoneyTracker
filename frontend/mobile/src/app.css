@@ -127,6 +127,7 @@
 	--animate-page: page-enter 180ms ease-out;
 	--animate-fade: fade-in 180ms ease-out;
 	--animate-bar: bar-in 300ms ease-out;
+	--animate-grow: grow-in 300ms ease-out;
 	--animate-sheet: sheet-in 220ms ease-out;
 
 	@keyframes page-enter {
@@ -138,6 +139,11 @@
 	@keyframes bar-in {
 		from {
 			transform: translateX(-100%);
+		}
+	}
+	@keyframes grow-in {
+		from {
+			transform: scaleY(0);
 		}
 	}
 	@keyframes sheet-in {
@@ -162,6 +168,11 @@
 @utility hero-gradient {
 	background: linear-gradient(135deg, var(--color-hero-from), var(--color-hero-to));
 	color: var(--color-hero-content);
+}
+
+/* Opaque, so that the lines behind a bar don't show through. */
+@utility bar-faded {
+	background: color-mix(in oklab, var(--color-primary) 35%, var(--color-base-100));
 }
 
 /* Needs --hue. The mix keeps the letter readable in both themes. */
