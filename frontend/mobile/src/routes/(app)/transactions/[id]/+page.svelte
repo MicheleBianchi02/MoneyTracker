@@ -54,7 +54,7 @@
 			<button
 				type="button"
 				aria-label={t.common.delete}
-				class="grid size-12 place-items-center rounded-field text-error"
+				class="grid size-[48px] place-items-center rounded-field text-error"
 				onclick={askToDelete}
 			>
 				<Trash2 size={22} aria-hidden="true" />

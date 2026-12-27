@@ -1,4 +1,4 @@
-import { balance, expect, logIn, test, type Page } from './fixtures.ts';
+import { balance, expect, openApp, test, type Page } from './fixtures.ts';
 
 const background = (page: Page) =>
 	page.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -6,8 +6,7 @@ const LIGHT = 'rgb(244, 245, 250)';
 const DARK = 'rgb(15, 17, 23)';
 
 test.beforeEach(async ({ page, account }) => {
-	await logIn(page, account.username);
-	await expect(balance(page)).toBeVisible();
+	await openApp(page, account);
 });
 
 test('the bottom bar leads to every screen and marks the current one', async ({ page }) => {

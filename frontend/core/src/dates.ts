@@ -31,3 +31,17 @@ export function yearRange(year: number): DateRange {
 export function monthKey(year: number, month: number): string {
 	return `${year}-${String(month).padStart(2, '0')}`;
 }
+
+export type Month = { year: number; month: number };
+
+/** Reads "2026-03". Returns null for anything else, such as an edited address. */
+export function parseMonthKey(text: string | null): Month | null {
+	const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(text ?? '');
+	return match ? { year: Number(match[1]), month: Number(match[2]) } : null;
+}
+
+/** The month that comes delta months later, or earlier when negative. */
+export function addMonths({ year, month }: Month, delta: number): Month {
+	const index = year * 12 + (month - 1) + delta;
+	return { year: Math.floor(index / 12), month: (index % 12) + 1 };
+}

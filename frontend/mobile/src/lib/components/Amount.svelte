@@ -1,4 +1,4 @@
-<!-- Always shows a sign, so the meaning never depends on the colour alone. -->
+<!-- Shows a sign, so the meaning never depends on the colour alone. -->
 <script lang="ts">
 	import { formatAmount } from '@moneytracker/core';
 	import { page } from '$app/state';
@@ -8,14 +8,14 @@
 		value: number;
 		/** Currency code. Left out, no currency is shown. */
 		currency?: string;
-		/** plain inherits the text colour. */
-		tone?: 'signed' | 'plain';
+		/** plain inherits the text colour. unsigned too, where a heading already says what it is. */
+		tone?: 'signed' | 'plain' | 'unsigned';
 	};
 
 	let { value, currency, tone = 'signed' }: Props = $props();
 
 	// What would show as 0.00 has no sign.
-	let sign = $derived(Math.abs(value) < 0.005 ? '' : value > 0 ? '+' : '−');
+	let sign = $derived(tone === 'unsigned' || Math.abs(value) < 0.005 ? '' : value > 0 ? '+' : '−');
 	let format = $derived(page.data.settings?.value_format.value ?? 'comma_dot');
 	let symbol = $derived(
 		page.data.currencies?.find(({ code }) => code === currency)?.symbol ?? currency

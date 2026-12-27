@@ -12,11 +12,11 @@
 <main
 	class="mx-auto flex min-h-dvh max-w-md animate-page flex-col gap-3 p-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-0"
 >
-	<header class="grid grid-cols-[3rem_1fr_3rem] items-center">
+	<header class="grid grid-cols-[48px_minmax(0,1fr)_48px] items-center">
 		<button
 			type="button"
 			aria-label={t.common.close}
-			class="grid size-12 place-items-center rounded-field"
+			class="grid size-[48px] place-items-center rounded-field"
 			onclick={onclose}
 		>
 			<X aria-hidden="true" />

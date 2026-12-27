@@ -12,7 +12,8 @@ export const en = {
 		saved: 'Saved',
 		deleted: 'Deleted',
 		today: 'Today',
-		yesterday: 'Yesterday'
+		yesterday: 'Yesterday',
+		rateWarning: 'Some exchange rates are not up to date, so totals may be slightly off.'
 	},
 
 	nav: {
@@ -51,7 +52,14 @@ export const en = {
 	home: {
 		balance: 'Balance',
 		income: 'Income',
-		expenses: 'Expenses'
+		expenses: 'Expenses',
+		previousMonth: 'Previous month',
+		nextMonth: 'Next month',
+		topExpenses: 'Top expenses',
+		recent: 'Recent',
+		seeAll: 'See all',
+		emptyTitle: 'Nothing here yet',
+		empty: (month: string) => `There are no transactions in ${month}.`
 	},
 
 	transactions: {

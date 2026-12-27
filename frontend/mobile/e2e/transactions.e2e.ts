@@ -1,4 +1,4 @@
-import { balance, expect, logIn, test, today, YEAR, type Page } from './fixtures.ts';
+import { expect, openApp, test, today, YEAR, type Page } from './fixtures.ts';
 
 const amount = (page: Page) => page.getByLabel('Amount');
 const save = (page: Page) => page.getByRole('button', { name: 'Save' });
@@ -14,8 +14,7 @@ async function openList(page: Page) {
 
 test.beforeEach(async ({ page, account, backend }) => {
 	expect(backend).toBeTruthy(); // the data must exist before the app starts
-	await logIn(page, account.username);
-	await expect(balance(page)).toBeVisible();
+	await openApp(page, account);
 });
 
 test('recording an expense takes few steps and updates the balance', async ({ page, backend }) => {
@@ -29,7 +28,7 @@ test('recording an expense takes few steps and updates the balance', async ({ pa
 
 	await expect(page).toHaveURL('/');
 	await expect(page.getByRole('status').getByText('Saved')).toBeVisible();
-	await expect(page.getByText('− 12.50 €')).toBeVisible();
+	await expect(page.getByText('− 12.50 €').first()).toBeVisible();
 	expect(await backend.rows()).toMatchObject([
 		{
 			tr_date: today(),
@@ -59,7 +58,7 @@ test('income has its own categories and no subcategory', async ({ page, backend 
 	await save(page).click();
 	// Opened directly, so there is no previous screen to go back to.
 	await expect(page).toHaveURL('/');
-	await expect(page.getByText('+ 1,900.00 €')).toBeVisible();
+	await expect(page.getByText('+ 1,900.00 €').first()).toBeVisible();
 	expect(await backend.rows()).toMatchObject([
 		{ tr_type: 'income', name: 'December pay', value: 1900, description: 'line 1\nline 2' }
 	]);

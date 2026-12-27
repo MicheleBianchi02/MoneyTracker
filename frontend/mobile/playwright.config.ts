@@ -4,6 +4,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
 	testDir: 'e2e',
 	testMatch: '**/*.e2e.ts',
+	fullyParallel: true, // every test has its own account
 	use: {
 		baseURL: 'http://127.0.0.1:4173',
 		channel: 'chrome', // the installed Chrome, so no browser download is needed

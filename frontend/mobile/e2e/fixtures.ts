@@ -126,5 +126,13 @@ export async function logIn(page: Page, username: string, password = PASSWORD) {
 	await page.getByRole('button', { name: 'Log in' }).click();
 }
 
+/** Opens the app with a session, without going through the login form. */
+export async function openApp(page: Page, { token }: Account) {
+	await page.goto('/login');
+	await page.evaluate((value) => localStorage.setItem('mt-token', value), token);
+	await page.goto('/');
+	await expect(balance(page)).toBeVisible();
+}
+
 /** The balance card, which appears only after the backend has answered. */
 export const balance = (page: Page) => page.getByRole('heading', { name: 'Balance' });

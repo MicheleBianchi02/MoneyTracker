@@ -30,7 +30,7 @@
 	--color-info-content: #ffffff;
 	--color-success: #15803d;
 	--color-success-content: #ffffff;
-	--color-warning: #b45309;
+	--color-warning: #92400e;
 	--color-warning-content: #ffffff;
 	--color-error: #c81e1e;
 	--color-error-content: #ffffff;
@@ -126,12 +126,18 @@
 
 	--animate-page: page-enter 180ms ease-out;
 	--animate-fade: fade-in 180ms ease-out;
+	--animate-bar: bar-in 300ms ease-out;
 	--animate-sheet: sheet-in 220ms ease-out;
 
 	@keyframes page-enter {
 		from {
 			opacity: 0;
 			transform: translateY(6px);
+		}
+	}
+	@keyframes bar-in {
+		from {
+			transform: translateX(-100%);
 		}
 	}
 	@keyframes sheet-in {
