@@ -1006,56 +1006,6 @@
           }
         }
       },
-      "get": {
-        "tags": ["Users"],
-        "summary": "Get Users",
-        "description": "Retrieves a list of users.",
-        "operationId": "get_users_users__get",
-        "parameters": [
-          {
-            "name": "username",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Username"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/UserOut"
-                  },
-                  "title": "Response Get Users Users  Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
       "put": {
         "tags": ["Users"],
         "summary": "Edit User",
@@ -1127,6 +1077,31 @@
             }
           }
         }
+      }
+    },
+    "/users/me/": {
+      "get": {
+        "tags": ["Users"],
+        "summary": "Get Current User",
+        "description": "Retrieves the authenticated user.",
+        "operationId": "get_current_user_users_me__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserPublic"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
       }
     },
     "/settings/": {
@@ -2036,7 +2011,7 @@
         "required": ["username", "password"],
         "title": "UserIn"
       },
-      "UserOut": {
+      "UserPublic": {
         "properties": {
           "id": {
             "type": "integer",
@@ -2045,15 +2020,11 @@
           "username": {
             "type": "string",
             "title": "Username"
-          },
-          "password": {
-            "type": "string",
-            "title": "Password"
           }
         },
         "type": "object",
-        "required": ["id", "username", "password"],
-        "title": "UserOut"
+        "required": ["id", "username"],
+        "title": "UserPublic"
       },
       "ValidationError": {
         "properties": {

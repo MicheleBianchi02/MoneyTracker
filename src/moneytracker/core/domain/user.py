@@ -12,6 +12,13 @@ class UserOut(BaseModel):
     password: str
 
 
+# UserOut contains the password hash, so it must never be returned by the API.
+# Use this one instead.
+class UserPublic(BaseModel):
+    id: int
+    username: str
+
+
 # These two below are needed because uvicorn log the requests. And, if
 # the password is not inside the body of the request, it would get logged.
 class UserDeleteConfirmation(BaseModel):

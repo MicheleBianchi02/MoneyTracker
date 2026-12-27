@@ -56,7 +56,7 @@ Once you have an access token, you must include it in the `Authorization` header
 **Example:**
 
 ```bash
-curl -X GET "http://127.0.0.1:8000/users/" \
+curl -X GET "http://127.0.0.1:8000/users/me/" \
 -H "Authorization: Bearer your_access_token"
 ```
 
@@ -68,7 +68,6 @@ curl -X GET "http://127.0.0.1:8000/users/" \
 | :--------- | :---- | :---------------------------------- |
 | `id`       | `int` | The unique identifier for the user. |
 | `username` | `str` | The user's username.                |
-| `password` | `str` | The user's hashed password.         |
 
 ### Category
 
@@ -186,24 +185,20 @@ Endpoints for managing user accounts.
 
 ---
 
-#### Get Users
+#### Get Current User
 
-- **Endpoint**: `GET /users/`
-- **Description**: Retrieves a list of users. Can be filtered by username.
+- **Endpoint**: `GET /users/me/`
+- **Description**: Retrieves the authenticated user. The password hash is never returned.
 - **Authentication**: Required.
-- **Query Parameters**:
-  - `username` (optional, string): Filter users by username.
-- **Successful Response (200 OK)**: A list of `UserOut` objects.
+- **Successful Response (200 OK)**: A `UserPublic` object.
   ```json
-  [
-    {
-      "id": 1,
-      "username": "testuser",
-      "password": "hashed_password"
-    }
-  ]
+  {
+    "id": 1,
+    "username": "testuser"
+  }
   ```
 - **Error Responses**:
+  - `401 Unauthorized`: If the token is missing or not valid.
   - `500 Internal Server Error`: For server-side errors.
 
 ---

@@ -71,6 +71,11 @@ class CategoryService:
         if not isinstance(cat_list, list):
             cat_list = [cat_list]
 
+        # Adding a secondary also creates its primary when missing. So the primaries have
+        # to be added first, otherwise a primary listed after one of its secondaries
+        # would be a duplicate.
+        cat_list = sorted(cat_list, key=lambda cat: cat.secondary is not None)
+
         logger.debug(
             f"Adding {len(cat_list)} categories into the database for user with id_user: {id_user}"
         )

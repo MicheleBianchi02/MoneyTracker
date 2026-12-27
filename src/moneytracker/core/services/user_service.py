@@ -155,6 +155,38 @@ class UserService:
             logger.exception(str(e))
             raise ServiceError("An unexpected system error occurred.") from e
 
+    def get_by_id(self, uow: UnitOfWork, id_user: int) -> UserOut:
+        """Get the User with the given id.
+
+        Parameters
+        ----------
+            - id_user (int) : id of the required user.
+
+        Returns
+        -------
+            The required User.
+
+        Raises
+        ------
+            - ServiceUserNotFoundError: If the provided id_user is not present in the database.
+            - ServiceError: If something went wrong with the repository or the service.
+        """
+
+        logger.debug(f"Getting user with id_user: {id_user}")
+
+        try:
+            with uow:
+                user = uow.user.get_by_id(id_user)
+
+        except RepositoryError as e:
+            logger.exception(str(e))
+            raise ServiceError("An unexpected system error occurred.") from e
+
+        if user is None:
+            raise ServiceUserNotFoundError()
+
+        return user
+
     def edit(
         self,
         uow: UnitOfWork,

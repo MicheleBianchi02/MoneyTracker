@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 
 from moneytracker.api.dependencies import get_id_user
 from moneytracker.api.security import Token, create_access_token
-from moneytracker.core.domain.user import UserDeleteConfirmation, UserEdit, UserIn, UserOut
+from moneytracker.core.domain.user import UserDeleteConfirmation, UserEdit, UserIn, UserPublic
 from moneytracker.core.exceptions import (
     DuplicateUserException,
     InternalServerErrorException,
@@ -32,7 +32,8 @@ def add_user(
     try:
         id_user = user_service.add(uow, user.username, user.password)
 
-        data = {"sub": id_user}
+        # The JWT standard requires "sub" to be a string, otherwise it can't be decoded
+        data = {"sub": str(id_user)}
         # TODO: keep this in sync with the login_for_access_token function.
         # Add expiration date
         token = create_access_token(data)
@@ -46,13 +47,20 @@ def add_user(
         raise InternalServerErrorException()
 
 
-@router.get("/", response_model=list[UserOut])
-def get_users(username: str | None = None, uow: UnitOfWork = Depends(get_uow)):
+@router.get("/me/", response_model=UserPublic)
+def get_current_user(
+    id_user: int = Depends(get_id_user),
+    uow: UnitOfWork = Depends(get_uow),
+):
     """
-    Retrieves a list of users.
+    Retrieves the authenticated user.
     """
     try:
-        return user_service.get(uow, username)
+        user = user_service.get_by_id(uow, id_user)
+        return UserPublic(id=user.id, username=user.username)
+
+    except ServiceUserNotFoundError:
+        raise UserNotFoundException()
     except ServiceError:
         raise InternalServerErrorException()
 
