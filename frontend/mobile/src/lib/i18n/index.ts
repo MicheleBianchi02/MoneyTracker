@@ -1,4 +1,4 @@
-import { fromIsoDate, toIsoDate } from '@moneytracker/core';
+import { fromIsoDate, toIsoDate, type ReportCategory } from '@moneytracker/core';
 import { en, type Texts } from './en.ts';
 
 export const t: Texts = en;
@@ -50,3 +50,9 @@ export function formatShare(share: number): string {
 	const percent = (value: number) => value.toLocaleString(locale, { style: 'percent' });
 	return share > 0 && share < 0.005 ? `<${percent(0.01)}` : percent(share);
 }
+
+/** "Food" or "Food · Market" */
+export const formatCategory = ({ primary, secondary }: ReportCategory) =>
+	secondary === undefined
+		? primary
+		: t.reports.subcategory(primary, secondary ?? t.reports.noSubcategory);

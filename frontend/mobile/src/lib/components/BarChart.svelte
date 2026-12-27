@@ -1,27 +1,33 @@
-<!-- The twelve months of a year. Pressing a bar chooses its month, pressing it again none. -->
+<!-- Amounts over time as bars that can be pressed. With two series, two bars side by side. -->
 <script lang="ts">
 	import { chartScale } from '@moneytracker/core';
-	import { formatCompact, monthName, t } from '#lib/i18n/index.ts';
+	import { formatCompact } from '#lib/i18n/index.ts';
 	import Amount from './Amount.svelte';
 
 	type Props = {
 		/** Says what the amounts are. */
 		title: string;
-		/** Twelve amounts, January first. */
-		values: number[];
+		/** Says what pressing a bar does. */
+		action: string;
+		/** Months or years: their name, and the short one below the bar. */
+		bars: { name: string; label: string }[];
+		/** Each with one amount per bar. color: a background class. */
+		series: { name: string; values: number[]; color: string }[];
 		currency: string;
-		/** 1 to 12. */
-		selected: number | undefined;
-		onselect: (month: number | undefined) => unknown;
+		/** Position of the chosen bar, or null. Left out if a bar doesn't stay chosen. */
+		chosen?: number | null;
+		onselect: (index: number) => unknown;
 	};
 
-	let { title, values, currency, selected, onselect }: Props = $props();
+	let { title, action, bars, series, currency, chosen, onselect }: Props = $props();
 
-	let gridLines = $derived(chartScale(Math.max(...values)));
-	/** Its position in values. */
-	let chosen = $derived(selected === undefined ? undefined : selected - 1);
+	const MOST_LABELS = 12;
+
+	let gridLines = $derived(chartScale(Math.max(...series.flatMap(({ values }) => values))));
+	let labelEvery = $derived(Math.ceil(bars.length / MOST_LABELS));
 	/** Percentage of the height. */
 	const height = (value: number) => (Math.max(value, 0) / (gridLines.at(-1) ?? 1)) * 100;
+	const isFaded = (index: number) => typeof chosen === 'number' && index !== chosen;
 </script>
 
 <!-- Sized in px: twelve months have no room to grow with the text size. -->
@@ -40,27 +46,36 @@
 				></span>
 			{/each}
 		</div>
-		<div role="group" aria-label={t.reports.chooseMonth} class="relative flex">
-			{#each values as value, index (index)}
+		<div role="group" aria-label={action} class="relative flex">
+			{#each bars as { name, label }, index (name)}
 				<button
 					type="button"
-					aria-label={monthName(index + 1, 'long')}
-					aria-pressed={index === chosen}
+					aria-label={name}
+					aria-pressed={chosen === undefined ? undefined : index === chosen}
 					class="flex min-w-0 flex-1 flex-col items-center rounded-sm"
-					onclick={() => onselect(index === chosen ? undefined : index + 1)}
+					onclick={() => onselect(index)}
 				>
-					<span class="flex h-[160px] w-full items-end justify-center px-px">
-						<span
-							class={[
-								'w-full max-w-4 origin-bottom animate-grow rounded-t-[4px]',
-								chosen === undefined || index === chosen ? 'bg-primary' : 'bar-faded',
-								value > 0 && 'min-h-0.5'
-							]}
-							style:height="{height(value)}%"
-						></span>
+					<span class="flex h-[160px] w-full items-end justify-center gap-px px-px">
+						{#each series as { values, color }, position (position)}
+							<span
+								class={[
+									'w-full max-w-4 origin-bottom animate-grow rounded-t-[4px]',
+									isFaded(index) ? 'bar-faded' : color,
+									(values[index] ?? 0) > 0 && 'min-h-0.5'
+								]}
+								style:height="{height(values[index] ?? 0)}%"
+							></span>
+						{/each}
 					</span>
-					<span class={['py-2', index === chosen && 'font-bold text-primary']}>
-						{monthName(index + 1, 'narrow')}
+					<!-- With many bars, only some have room for a label. The last one always does. -->
+					<span
+						class={[
+							'py-2 whitespace-nowrap',
+							index === chosen && 'font-bold text-primary',
+							(bars.length - 1 - index) % labelEvery !== 0 && 'invisible'
+						]}
+					>
+						{label}
 					</span>
 				</button>
 			{/each}
@@ -72,11 +87,21 @@
 <div class="sr-only">
 	<table>
 		<caption>{title}</caption>
-		<tbody>
-			{#each values as value, index (index)}
+		{#if series.length > 1}
+			<thead>
 				<tr>
-					<th scope="row">{monthName(index + 1, 'long')}</th>
-					<td><Amount {value} {currency} tone="unsigned" /></td>
+					<td></td>
+					{#each series as { name } (name)}<th scope="col">{name}</th>{/each}
+				</tr>
+			</thead>
+		{/if}
+		<tbody>
+			{#each bars as { name }, index (name)}
+				<tr>
+					<th scope="row">{name}</th>
+					{#each series as { values }, position (position)}
+						<td><Amount value={values[index] ?? 0} {currency} tone="unsigned" /></td>
+					{/each}
 				</tr>
 			{/each}
 		</tbody>

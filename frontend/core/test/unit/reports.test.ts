@@ -5,6 +5,8 @@ import {
 	cumulativeExpenses,
 	monthlyTotals,
 	reportCategories,
+	summaryYears,
+	yearlyTotals,
 	type ReportCategory,
 	type Summary
 } from '../../src/index.ts';
@@ -58,7 +60,7 @@ describe('categoryTotals', () => {
 	});
 
 	it('can be limited to one month, leaving out categories without amounts', () => {
-		const december = categoryTotals(summary, '2026-12');
+		const december = categoryTotals(summary, { from: '2026-12', to: '2026-12' });
 		expect(december.map(({ name, total, share }) => [name, total, share])).toEqual([
 			['Food', 30, 1]
 		]);
@@ -98,7 +100,8 @@ describe('totals of a year', () => {
 		expect(total(categoryTotals(cents).map((item) => item.total))).toBeCloseTo(1334.86, 8);
 		expect(total(categoryTotals(cents).map((item) => item.share))).toBeCloseTo(1, 8);
 		months.forEach((value, index) => {
-			const month = categoryTotals(cents, `2026-${String(index + 1).padStart(2, '0')}`);
+			const key = `2026-${String(index + 1).padStart(2, '0')}`;
+			const month = categoryTotals(cents, { from: key, to: key });
 			expect(total(month.map((item) => item.total))).toBeCloseTo(value, 8);
 		});
 	});
@@ -136,5 +139,30 @@ describe('reportCategories', () => {
 		const onlyFood: Summary = { Food: summary['Food']! };
 		expect(reportCategories(onlyFood, { primary: 'Food', secondary: null })).toEqual(food);
 		expect(reportCategories(onlyFood, { primary: 'Old' })).toEqual([{ primary: 'Old' }, ...food]);
+	});
+});
+
+describe('several years', () => {
+	const years: Summary = {
+		Food: { Market: { '2023-01': 10, '2025-12': 5 }, 'N/A': { '2025-01': 1 } },
+		Old: { 'N/A': { '2023-06': 100 } }
+	};
+
+	it('finds the first and the last one', () => {
+		expect(summaryYears(years)).toEqual({ first: 2023, last: 2025 });
+		expect(summaryYears({})).toBeNull();
+	});
+
+	it('adds up each one, also of one category', () => {
+		expect(yearlyTotals(years, 2023, 2025)).toEqual([110, 0, 6]);
+		expect(yearlyTotals(years, 2024, 2026)).toEqual([0, 6, 0]);
+		expect(yearlyTotals(years, 2023, 2025, { primary: 'Food' })).toEqual([10, 0, 6]);
+		expect(yearlyTotals(years, 2025, 2025, { primary: 'Food', secondary: null })).toEqual([1]);
+	});
+
+	it('limits the categories to the chosen ones', () => {
+		const totals = categoryTotals(years, { from: '2024-01', to: '2025-12' });
+		expect(totals.map(({ name, total }) => [name, total])).toEqual([['Food', 6]]);
+		expect(categoryTotals(years).map(({ total }) => total)).toEqual([100, 16]);
 	});
 });

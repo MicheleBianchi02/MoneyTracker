@@ -1,88 +1,107 @@
-<!-- A year month by month, of everything or of one category. -->
+<!-- The chart of a report, with the choice of what it shows. -->
 <script lang="ts">
-	import {
-		isSameCategory,
-		monthlyTotals,
-		reportCategories,
-		type ReportCategory,
-		type Summary,
-		type TransactionType
-	} from '@moneytracker/core';
-	import { formatMonth, t } from '#lib/i18n/index.ts';
+	import { reportCategories, type ReportCategory, type Summary } from '@moneytracker/core';
+	import type { ComponentProps, Snippet } from 'svelte';
+	import { formatCategory, t } from '#lib/i18n/index.ts';
+	import type { ReportChoice } from '#lib/report-address.ts';
 	import Amount from './Amount.svelte';
 	import BarChart from './BarChart.svelte';
+	import ReportCategorySelect from './ReportCategorySelect.svelte';
 
-	type Props = {
-		summary: Summary;
-		year: number;
-		type: TransactionType;
-		/** 1 to 12. */
-		month: number | undefined;
-		category: ReportCategory | undefined;
+	/** Passed on to the chart as they are. */
+	type ChartProps = Pick<ComponentProps<typeof BarChart>, 'title' | 'action' | 'bars' | 'onselect'>;
+	type Props = ChartProps & {
 		currency: string;
-		onchoose: (
-			change: { month: number | undefined } | { category: ReportCategory | undefined }
-		) => unknown;
+		/** Position of the chosen bar, or null. Left out if a bar doesn't stay chosen. */
+		chosen: number | null | undefined;
+		summary: Summary;
+		category: ReportCategory | undefined;
+		/** Whether a second category can be shown next to the first. */
+		comparable: boolean;
+		compared: ReportCategory | undefined;
+		/** One amount per bar, of a category or of all. */
+		valuesOf: (category: ReportCategory | undefined) => number[];
+		/** Says what the total above the chart is. */
+		totalLabel: string;
+		onchoose: (change: Partial<ReportChoice>) => unknown;
+		/** Shown below the chart. */
+		children: Snippet;
 	};
 
-	let { summary, year, type, month, category, currency, onchoose }: Props = $props();
+	let {
+		summary,
+		category,
+		comparable,
+		compared,
+		valuesOf,
+		totalLabel,
+		onchoose,
+		children,
+		chosen,
+		currency,
+		...chart
+	}: Props = $props();
 
-	let categories = $derived(reportCategories(summary, category));
-	/** Position in categories. -1: all of them. */
-	let chosen = $derived(
-		category ? categories.findIndex((other) => isSameCategory(other, category)) : -1
+	const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+	const line = (shown: ReportCategory | undefined, color: string) => {
+		const values = valuesOf(shown);
+		return {
+			name: shown ? formatCategory(shown) : t.reports.allCategories,
+			color,
+			values,
+			total: typeof chosen === 'number' ? (values[chosen] ?? 0) : sum(values)
+		};
+	};
+	let first = $derived(line(category, 'bg-primary'));
+	let series = $derived(
+		comparable && category && compared ? [first, line(compared, 'bg-compare')] : [first]
 	);
-	let months = $derived(monthlyTotals(summary, year, category));
-	let total = $derived(
-		month ? (months[month - 1] ?? 0) : months.reduce((sum, value) => sum + value, 0)
-	);
-
-	const label = ({ primary, secondary }: ReportCategory) =>
-		secondary === undefined
-			? primary
-			: t.reports.subcategory(primary, secondary ?? t.reports.noSubcategory);
-	let title = $derived(t.reports.total[type](String(year)));
 </script>
 
 <section class="animate-fade surface p-4 pb-2">
-	<select
-		aria-label={t.reports.chartCategory}
-		class="select mb-4 h-12 w-full text-base"
-		bind:value={() => chosen, (index: number) => void onchoose({ category: categories[index] })}
-	>
-		<option value={-1}>{t.reports.allCategories}</option>
-		{#each categories as option, index (index)}
-			<option value={index}>{label(option)}</option>
-		{/each}
-	</select>
-	<div aria-live="polite">
-		<h2 class="text-caption text-muted">
-			{t.reports.total[type](month ? formatMonth(year, month) : String(year))}
-		</h2>
-		<p class="text-[min(1.75rem,9vw)] leading-tight font-bold break-words">
-			<Amount value={total} {currency} tone="unsigned" />
-		</p>
-	</div>
-	<div class="mt-5">
-		<BarChart
-			title={category ? `${title} · ${label(category)}` : title}
-			values={months}
-			{currency}
-			selected={month}
-			onselect={(choice: number | undefined) => onchoose({ month: choice })}
+	<div class="mb-4 flex flex-col gap-2">
+		<ReportCategorySelect
+			label={t.reports.chartCategory}
+			none={t.reports.allCategories}
+			categories={reportCategories(summary, category)}
+			value={category}
+			onchange={(choice: ReportCategory | undefined) => onchoose({ category: choice })}
 		/>
-	</div>
-	<div class="flex min-h-12 items-center">
-		{#if month}
-			<button
-				type="button"
-				class="min-h-12 rounded-field text-left font-medium text-primary"
-				onclick={() => onchoose({ month: undefined })}
-			>
-				{t.reports.wholeYear(year)}
-			</button>
-		{:else}
-			<p class="text-caption text-muted">{t.reports.monthHint}</p>
+		{#if comparable && category}
+			<ReportCategorySelect
+				label={t.reports.compareWith}
+				none="{t.reports.compareWith}: {t.reports.nothing}"
+				categories={reportCategories(summary, compared)}
+				value={compared}
+				onchange={(choice: ReportCategory | undefined) => onchoose({ compared: choice })}
+			/>
 		{/if}
 	</div>
+	<div aria-live="polite">
+		<h2 class="text-caption text-muted">{totalLabel}</h2>
+		{#if series.length === 1}
+			<p class="text-[min(1.75rem,9vw)] leading-tight font-bold break-words">
+				<Amount value={first.total} {currency} tone="unsigned" />
+			</p>
+		{:else}
+			<!-- Also says which colour is which. -->
+			<dl class="mt-1 flex flex-col gap-1">
+				{#each series as { name, color, total } (color)}
+					<div class="flex flex-wrap items-center gap-x-2">
+						<dt class="flex min-w-0 items-center gap-2">
+							<span class="size-3 shrink-0 rounded-[4px] {color}" aria-hidden="true"></span>
+							<span class="min-w-0 break-words">{name}</span>
+						</dt>
+						<dd class="ml-auto font-semibold">
+							<Amount value={total} {currency} tone="unsigned" />
+						</dd>
+					</div>
+				{/each}
+			</dl>
+		{/if}
+	</div>
+	<div class="mt-5">
+		<BarChart {...chart} {chosen} {series} {currency} />
+	</div>
+	<div class="flex min-h-12 items-center">{@render children()}</div>
 </section>

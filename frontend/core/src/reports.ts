@@ -24,12 +24,9 @@ const largestFirst = (a: { total: number }, b: { total: number }) => b.total - a
  */
 export type ReportCategory = { primary: string; secondary?: string | null };
 
-/**
- * Twelve amounts, January first, of one category or of all. Months without transactions
- * are 0.
- */
-export function monthlyTotals(summary: Summary, year: number, category?: ReportCategory): number[] {
-	const months = Object.entries(summary)
+/** Amounts by month ("2026-03") of one category or of all. */
+function amountsOf(summary: Summary, category?: ReportCategory): Record<string, number>[] {
+	return Object.entries(summary)
 		.filter(([primary]) => !category || primary === category.primary)
 		.flatMap(([, secondaries]) => Object.entries(secondaries))
 		.filter(
@@ -37,23 +34,62 @@ export function monthlyTotals(summary: Summary, year: number, category?: ReportC
 				category?.secondary === undefined || secondary === (category.secondary ?? NO_SECONDARY)
 		)
 		.map(([, amounts]) => amounts);
+}
+
+/**
+ * Twelve amounts, January first, of one category or of all. Months without transactions
+ * are 0.
+ */
+export function monthlyTotals(summary: Summary, year: number, category?: ReportCategory): number[] {
+	const amounts = amountsOf(summary, category);
 	return Array.from({ length: 12 }, (_, index) =>
-		sum(months.map((amounts) => amounts[monthKey(year, index + 1)] ?? 0))
+		sum(amounts.map((months) => months[monthKey(year, index + 1)] ?? 0))
 	);
 }
 
 /**
- * Totals per category from largest to smallest, for the whole summary or for one
- * month ("2026-03"). Categories without an amount are left out. A secondary named
- * null holds what was recorded directly on the primary.
+ * One amount per year, both ends included. Every year has its own categories: those
+ * with the same name count as one.
  */
-export function categoryTotals(summary: Summary, month?: string): PrimaryTotal[] {
+export function yearlyTotals(
+	summary: Summary,
+	from: number,
+	to: number,
+	category?: ReportCategory
+): number[] {
+	return Array.from({ length: to - from + 1 }, (_, index) =>
+		sum(monthlyTotals(summary, from + index, category))
+	);
+}
+
+/** The first and the last year with an amount. */
+export function summaryYears(summary: Summary): { first: number; last: number } | null {
+	const years = amountsOf(summary)
+		.flatMap((months) => Object.keys(months))
+		.map((month) => Number(month.slice(0, 4)));
+	return years.length > 0 ? { first: Math.min(...years), last: Math.max(...years) } : null;
+}
+
+/**
+ * Totals per category from largest to smallest, for the whole summary or between two
+ * months ("2026-03"), both included. Categories without an amount are left out. A
+ * secondary named null holds what was recorded directly on the primary.
+ */
+export function categoryTotals(
+	summary: Summary,
+	{ from = '', to = '9999-12' }: { from?: string; to?: string } = {}
+): PrimaryTotal[] {
+	const isWanted = ([month]: [string, number]) => month >= from && month <= to;
 	const primaries = Object.entries(summary)
 		.map(([name, bySecondary]) => {
 			const secondaries = Object.entries(bySecondary)
 				.map(([secondary, amounts]) => ({
 					name: secondary === NO_SECONDARY ? null : secondary,
-					total: month === undefined ? sum(Object.values(amounts)) : (amounts[month] ?? 0)
+					total: sum(
+						Object.entries(amounts)
+							.filter(isWanted)
+							.map(([, amount]) => amount)
+					)
 				}))
 				.filter(({ total }) => total !== 0)
 				.sort(largestFirst);

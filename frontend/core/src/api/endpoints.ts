@@ -119,7 +119,11 @@ export function createApi(request: Client) {
 				timeoutMs: SLOW
 			}),
 
-		getSummary: (toCurrency: string, type: TransactionType, { begin, end }: DateRange) =>
+		getSummary: (
+			toCurrency: string,
+			type: TransactionType,
+			{ begin, end }: Partial<DateRange> = {}
+		) =>
 			request<SummaryResponse>('GET', '/transactions/summary/', {
 				query: { to_currency: toCurrency, tr_type: type, begin_date: begin, end_date: end },
 				timeoutMs: SLOW

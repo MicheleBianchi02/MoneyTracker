@@ -175,7 +175,7 @@ test('the chart can show one category or subcategory, the table all of them', as
 	await expect(chart.locator('option:checked')).toHaveText('Food · Bar');
 	await chart.selectOption('All categories');
 	await expect(total(page)).toHaveText('7.00\u00a0€');
-	await expect(page).toHaveURL(`/reports?year=${YEAR}`);
+	await expect(page).toHaveURL('/reports');
 
 	// Income has categories of its own.
 	await page.getByRole('button', { name: 'Previous year' }).click();
@@ -184,4 +184,93 @@ test('the chart can show one category or subcategory, the table all of them', as
 	await page.getByText('Income', { exact: true }).click();
 	await expect(options).toHaveText(['All categories', 'Salary']);
 	await expect(total(page)).toHaveText('2,000.00\u00a0€');
+});
+
+test('the first choice after opening the tab asks nothing again', async ({ page }) => {
+	await page.getByRole('link', { name: 'Reports' }).click();
+	await expect(total(page)).toHaveText('7.00\u00a0€');
+	const requests: string[] = [];
+	page.on('request', (request) => {
+		if (request.url().includes('/api/')) requests.push(request.url());
+	});
+	await month(page, 'January').click();
+	await expect(page.getByRole('heading', { name: `Spent in January ${YEAR}` })).toBeVisible();
+	await page.getByLabel('Shown in the chart').selectOption('Food');
+	await expect(page).toHaveURL('/reports?month=1&primary=Food');
+	expect(requests).toEqual([]);
+});
+
+test('all years, and from there one of them', async ({ page, backend }) => {
+	await page.getByText('All years', { exact: true }).click();
+	await expect(page.getByRole('heading', { name: `Spent in ${LAST_YEAR}–${YEAR}` })).toBeVisible();
+	const { tot_expense } = await backend.call<{ tot_expense: number }>(
+		'GET',
+		'/transactions/balance/?to_currency=EUR'
+	);
+	expect(read(await total(page).innerText())).toBeCloseTo(tot_expense, 1);
+	const cells = await page.getByRole('cell').allInnerTexts();
+	expect(cells).toHaveLength(2);
+	expect(cells[1]).toBe('7.00\u00a0€');
+	expect(sum(cells)).toBeCloseTo(tot_expense, 1);
+
+	// Food has another id in each year, but it is one category here and in the list.
+	const food = categories(page).getByRole('button', { name: 'Food' });
+	await expect(food).toHaveCount(1);
+	await food.click();
+	await page.getByRole('link', { name: 'See transactions' }).click();
+	await expect(page).toHaveURL('/transactions?type=expense&primary=Food');
+	await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(5);
+	await page.goBack();
+	await expect(page.getByRole('link', { name: 'See transactions' })).toBeVisible();
+
+	await page.getByLabel('Shown in the chart').selectOption('Food');
+	await page.getByRole('button', { name: String(LAST_YEAR), exact: true }).click();
+	await expect(page).toHaveURL(`/reports?year=${LAST_YEAR}&primary=Food`);
+	await expect(page.getByRole('heading', { name: `Spent in ${LAST_YEAR}` })).toBeVisible();
+	await page.goBack();
+	await expect(page).toHaveURL('/reports?view=years&primary=Food');
+});
+
+test('a range of years and a comparison of two categories', async ({ page }) => {
+	// Real transactions this old would need exchange rates from the internet.
+	const years = Array.from({ length: 25 }, (_, index) => 2001 + index);
+	const amounts = (base: number) =>
+		Object.fromEntries(years.map((year) => [`${year}-05`, base + year - 2000]));
+	const summary = { Food: { Bar: amounts(100), 'N/A': amounts(0) }, Home: { 'N/A': amounts(500) } };
+	const requests: string[] = [];
+	await page.route('/api/transactions/summary/**', (route) => {
+		requests.push(route.request().url());
+		return route.fulfill({ json: { summary, is_valid: true } });
+	});
+	await page.getByText('All years', { exact: true }).click();
+	await expect(page.getByRole('heading', { name: 'Spent in 2001–2025' })).toBeVisible();
+	await page.getByLabel('From').selectOption('2020');
+	await page.getByLabel('To').selectOption('2021');
+	await expect(page.getByLabel('From').getByRole('option')).toHaveCount(21); // up to 2021
+	await expect(total(page)).toHaveText('1,323.00\u00a0€');
+	await expect(categories(page)).toContainText('1,041.00');
+
+	await expect(page.getByLabel('Compare with')).toHaveCount(0);
+	await page.getByLabel('Shown in the chart').selectOption('Food');
+	await page.getByLabel('Compare with').selectOption('Home');
+	const legend = section(page, 'Spent in 2020–2021').locator('dl > div');
+	await expect(legend).toHaveText([/Food\s*282\.00/, /Home\s*1,041\.00/]);
+	await expect(page.getByRole('row').last()).toHaveText(/2021\s*142\.00\s*€\s*521\.00\s*€/);
+	await page.reload();
+	await expect(legend).toHaveCount(2);
+	expect(requests).toHaveLength(2); // only opening and reloading
+
+	// A category compared with itself is no comparison.
+	await page.getByLabel('Shown in the chart').selectOption('Home');
+	await expect(legend).toHaveCount(0);
+	await expect(total(page)).toHaveText('1,041.00\u00a0€');
+	await expect(page.getByLabel('Compare with')).toHaveValue('-1');
+
+	await page.goto('/reports?view=years&from=1990&to=1980'); // out of range
+	await expect(page.getByRole('heading', { name: 'Spent in 2001' })).toBeVisible();
+	await page.route('/api/transactions/summary/**', (route) =>
+		route.fulfill({ json: { summary: {}, is_valid: true } })
+	);
+	await page.getByText('Income', { exact: true }).click();
+	await expect(page.getByText('There is no income yet.')).toBeVisible();
 });

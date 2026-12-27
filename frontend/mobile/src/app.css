@@ -109,6 +109,9 @@
 	--color-hero-to: #6d5ae8;
 	--color-hero-content: #ffffff;
 
+	/* Next to primary in a chart that compares two things. */
+	--color-compare: #ea580c;
+
 	/* Hues of the category badges, softened by the category-badge utility. */
 	--color-category-0: #4f46e5;
 	--color-category-1: #0284c7;
