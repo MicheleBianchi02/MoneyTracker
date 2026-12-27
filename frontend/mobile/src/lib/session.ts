@@ -1,4 +1,5 @@
 import { browser } from '$app/env';
+import { forgetLastCurrency } from './last-currency.ts';
 
 const TOKEN_KEY = 'mt-token';
 
@@ -18,6 +19,7 @@ export function startSession(newToken: string) {
 export function endSession(reason?: 'expired') {
 	token = null;
 	localStorage.removeItem(TOKEN_KEY);
+	forgetLastCurrency();
 	location.replace(reason ? `/login?${reason}` : '/login');
 }
 

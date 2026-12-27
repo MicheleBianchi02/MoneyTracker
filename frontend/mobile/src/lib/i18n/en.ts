@@ -5,7 +5,14 @@ export const en = {
 	common: {
 		retry: 'Try again',
 		close: 'Close',
-		loading: 'Loading'
+		loading: 'Loading',
+		cancel: 'Cancel',
+		delete: 'Delete',
+		save: 'Save',
+		saved: 'Saved',
+		deleted: 'Deleted',
+		today: 'Today',
+		yesterday: 'Yesterday'
 	},
 
 	nav: {
@@ -47,6 +54,43 @@ export const en = {
 		expenses: 'Expenses'
 	},
 
+	transactions: {
+		title: 'Transactions',
+		emptyTitle: 'No transactions yet',
+		empty: 'Record your first income or expense.',
+		add: 'Add transaction',
+		loadingMore: 'Loading more'
+	},
+
+	form: {
+		newExpense: 'New expense',
+		newIncome: 'New income',
+		editExpense: 'Edit expense',
+		editIncome: 'Edit income',
+		type: 'Type',
+		types: { expense: 'Expense', income: 'Income' },
+		amount: 'Amount',
+		amountInvalid: 'Enter an amount above 0, for example 12.50.',
+		currency: 'Currency',
+		category: 'Category',
+		categoryOf: (year: number) => `Category (${year})`,
+		categoryRequired: 'Choose a category.',
+		categoryMissing: (name: string, year: number) =>
+			`"${name}" doesn't exist in ${year}. Choose another category.`,
+		subcategoryMissing: (name: string, year: number) =>
+			`The subcategory "${name}" doesn't exist in ${year}.`,
+		noCategories: (year: number) => `There are no categories for ${year} yet.`,
+		subcategory: 'Subcategory',
+		noSubcategory: 'None',
+		name: 'Name',
+		date: 'Date',
+		dateInvalid: 'Enter a valid date.',
+		notes: 'Notes',
+		optional: 'Optional',
+		deleteTitle: 'Delete this transaction?',
+		deleteText: "It can't be recovered."
+	},
+
 	settings: {
 		title: 'Settings',
 		account: 'Account',
@@ -66,10 +110,7 @@ export const en = {
 	// Temporary: replaced as the screens are built.
 	comingSoon: {
 		title: 'Coming soon',
-		newTransaction: 'New transaction',
-		transactions: 'Your transactions will appear here.',
-		reports: 'Charts by month and category will appear here.',
-		add: 'The form to record income and expenses will be here.'
+		reports: 'Charts by month and category will appear here.'
 	}
 };
 

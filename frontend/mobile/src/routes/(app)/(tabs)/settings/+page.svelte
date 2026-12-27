@@ -5,6 +5,7 @@
 	import { api } from '#lib/api.ts';
 	import Alert from '#lib/components/Alert.svelte';
 	import Button from '#lib/components/Button.svelte';
+	import Segmented from '#lib/components/Segmented.svelte';
 	import { t } from '#lib/i18n/index.ts';
 	import { endSession } from '#lib/session.ts';
 	import { applyTheme, type Theme } from '#lib/theme.ts';
@@ -38,26 +39,16 @@
 
 {#if failure}<Alert message={failure} />{/if}
 
-<fieldset class="surface p-4">
-	<legend class="float-left mb-3 font-semibold">{t.settings.theme}</legend>
-	<div class="clear-both grid grid-cols-3 gap-1 rounded-field bg-base-200 p-1">
-		{#each themes as choice (choice)}
-			<label
-				class="grid h-12 cursor-pointer place-items-center rounded-field text-muted has-checked:bg-primary has-checked:font-semibold has-checked:text-primary-content has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
-			>
-				<input
-					type="radio"
-					name="theme"
-					class="sr-only"
-					value={choice}
-					checked={theme === choice}
-					onchange={() => changeTheme(choice)}
-				/>
-				{t.settings.themes[choice]}
-			</label>
-		{/each}
-	</div>
-</fieldset>
+<section class="flex flex-col gap-3 surface p-4">
+	<h2 class="font-semibold">{t.settings.theme}</h2>
+	<Segmented
+		name="theme"
+		label={t.settings.theme}
+		options={themes.map((value) => ({ value, label: t.settings.themes[value] }))}
+		value={theme}
+		onchange={changeTheme}
+	/>
+</section>
 
 <section class="flex flex-col gap-3 surface p-4">
 	<h2 class="font-semibold">{t.settings.account}</h2>

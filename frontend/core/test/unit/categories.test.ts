@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { copyCategoriesToYear, groupCategories, type CategoryRow } from '../../src/index.ts';
+import {
+	colorIndex,
+	copyCategoriesToYear,
+	groupCategories,
+	type CategoryRow
+} from '../../src/index.ts';
 
 const row = (
 	idPrimary: number,
@@ -70,5 +75,15 @@ describe('groupCategories', () => {
 
 	it('handles a user without categories', () => {
 		expect(groupCategories([])).toEqual({ income: [], expense: [] });
+	});
+});
+
+describe('colorIndex', () => {
+	it('is stable, in range and spreads names over the colours', () => {
+		const names = ['Food', 'Home', 'Transport', 'Leisure', 'Health', 'Salary', 'Gifts', 'Café'];
+		const colors = names.map((name) => colorIndex(name, 10));
+		expect(colors).toEqual(names.map((name) => colorIndex(name, 10)));
+		expect(colors.every((color) => color >= 0 && color < 10)).toBe(true);
+		expect(new Set(colors).size).toBeGreaterThan(4);
 	});
 });

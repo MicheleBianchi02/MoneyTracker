@@ -43,3 +43,10 @@ export function groupCategories(rows: CategoryRow[]): CategoryGroups {
 	groups.expense.sort(byName);
 	return groups;
 }
+
+/** Picks one of count colours. The same name always gives the same one. */
+export function colorIndex(name: string, count: number): number {
+	let hash = 0;
+	for (const char of name) hash = (hash * 31 + char.codePointAt(0)!) >>> 0;
+	return hash % count;
+}

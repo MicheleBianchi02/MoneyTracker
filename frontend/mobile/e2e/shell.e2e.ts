@@ -18,7 +18,7 @@ test('the bottom bar leads to every screen and marks the current one', async ({ 
 	}
 	await page.getByRole('link', { name: 'Add transaction' }).click();
 	await expect(page.getByRole('navigation')).toHaveCount(0);
-	await page.getByRole('link', { name: 'Close' }).click();
+	await page.getByRole('button', { name: 'Close' }).click();
 	await expect(balance(page)).toBeVisible();
 });
 

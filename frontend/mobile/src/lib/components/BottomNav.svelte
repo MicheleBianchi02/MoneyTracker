@@ -26,7 +26,7 @@
 		href={resolve(path)}
 		aria-current={active ? 'page' : undefined}
 		class={[
-			'flex h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-field text-xs',
+			'flex h-[64px] min-w-0 flex-col items-center justify-center gap-1 rounded-field text-[12px]',
 			active ? 'font-semibold text-primary' : 'text-muted'
 		]}
 	>
@@ -35,6 +35,7 @@
 	</a>
 {/snippet}
 
+<!-- Sized in px: five tabs have no room to grow with the text size. -->
 <nav
 	aria-label={t.nav.label}
 	class="fixed inset-x-0 bottom-0 z-10 border-t border-base-300 bg-base-100 pb-[env(safe-area-inset-bottom)]"
@@ -45,7 +46,7 @@
 		<a
 			href={resolve('transactions/new')}
 			aria-label={t.nav.add}
-			class="-mt-6 grid size-14 place-items-center place-self-center rounded-full hero-gradient shadow-card transition-transform active:scale-[0.97]"
+			class="-mt-6 grid size-[56px] place-items-center place-self-center rounded-full hero-gradient shadow-card transition-transform active:scale-[0.97]"
 		>
 			<Plus size={28} aria-hidden="true" />
 		</a>

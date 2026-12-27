@@ -1,4 +1,4 @@
-import type { Currency, Settings, User } from '@moneytracker/core';
+import type { Currency, Settings, Transaction, User } from '@moneytracker/core';
 
 // See https://svelte.dev/docs/kit/types#app.d.ts
 declare global {
@@ -11,7 +11,12 @@ declare global {
 			settings?: Settings;
 			currencies?: Currency[];
 		}
-		// interface PageState {}
+		interface PageState {
+			/** The row to edit: the backend can't fetch a single transaction. */
+			transaction?: Transaction;
+			/** The open bottom sheet. Kept here so that the Back button closes it. */
+			sheet?: 'delete';
+		}
 		// interface Platform {}
 	}
 }

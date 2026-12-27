@@ -5,23 +5,17 @@
 	import Amount from '#lib/components/Amount.svelte';
 	import ErrorState from '#lib/components/ErrorState.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
-	import { locale, t } from '#lib/i18n/index.ts';
+	import { formatMonth, t } from '#lib/i18n/index.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	let currency = $derived(data.settings.default_currency.value);
-	let title = $derived(
-		new Date(data.year, data.month - 1).toLocaleDateString(locale, {
-			month: 'long',
-			year: 'numeric'
-		})
-	);
 </script>
 
 <svelte:head><title>{t.nav.home} · {t.appName}</title></svelte:head>
 
-<h1 class="py-2 text-center">{title}</h1>
+<h1 class="py-2 text-center">{formatMonth(data.year, data.month)}</h1>
 
 {#await data.balance}
 	<div role="status" aria-label={t.common.loading}>

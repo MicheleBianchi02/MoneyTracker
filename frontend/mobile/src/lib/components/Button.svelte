@@ -2,7 +2,7 @@
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 
 	type Props = HTMLButtonAttributes & {
-		variant?: 'primary' | 'secondary';
+		variant?: 'primary' | 'secondary' | 'danger';
 		/** Shows a spinner and blocks further presses. */
 		loading?: boolean;
 	};
@@ -23,7 +23,7 @@
 	aria-busy={loading}
 	class={[
 		'btn h-12 w-full text-base transition-transform active:scale-[0.97]',
-		variant === 'primary' ? 'btn-primary' : 'btn-secondary'
+		{ primary: 'btn-primary', secondary: 'btn-secondary', danger: 'btn-error' }[variant]
 	]}
 	{...rest}
 >

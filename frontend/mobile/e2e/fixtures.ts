@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test';
 
 export { expect, type Page };
 export const PASSWORD = 'e2e-password';
@@ -7,7 +7,81 @@ let counter = 0;
 
 type Account = { username: string; token: string };
 
+export type Row = {
+	id: number;
+	tr_date: string;
+	tr_type: 'income' | 'expense';
+	primary: string;
+	secondary: string | null;
+	name: string;
+	value: number;
+	currency: string;
+	description: string;
+};
+
+/** Prepares and inspects an account's data, without going through the app. */
+export class Backend {
+	constructor(
+		private request: APIRequestContext,
+		private token: string
+	) {}
+
+	async call<T>(method: 'GET' | 'POST' | 'DELETE', path: string, data?: unknown): Promise<T> {
+		const response = await this.request.fetch(`/api${path}`, {
+			method,
+			headers: {
+				Authorization: `Bearer ${this.token}`,
+				...(data === undefined ? {} : { 'Content-Type': 'application/json' })
+			},
+			data: data === undefined ? undefined : JSON.stringify(data)
+		});
+		expect(response.ok(), `${method} ${path}`).toBe(true);
+		const text = await response.text();
+		return (text ? JSON.parse(text) : undefined) as T;
+	}
+
+	/** names: "Food" or "Food/Market". */
+	categories(year: number, type: 'income' | 'expense', names: string[]) {
+		const rows = names.map((name) => {
+			const [primary, secondary = null] = name.split('/');
+			return { year, category_type: type, primary, secondary };
+		});
+		return this.call('POST', '/categories/', rows);
+	}
+
+	add(rows: Partial<Row>[]) {
+		const row = {
+			tr_date: today(),
+			tr_type: 'expense',
+			primary: 'Food',
+			secondary: null,
+			name: 'Lunch',
+			value: 10,
+			currency: 'EUR',
+			description: ''
+		};
+		return this.call(
+			'POST',
+			'/transactions/',
+			rows.map((change) => ({ ...row, ...change }))
+		);
+	}
+
+	async rows(): Promise<Row[]> {
+		return (await this.call<{ transactions: Row[] }>('GET', '/transactions/')).transactions;
+	}
+}
+
+const pad = (value: number) => String(value).padStart(2, '0');
+export const YEAR = new Date().getFullYear();
+export function today() {
+	const now = new Date();
+	return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 type Fixtures = {
+	/** The account's data. Starts with EUR, USD and a few categories for two years. */
+	backend: Backend;
 	/** A username that no other test uses. The account, if created, is deleted afterwards. */
 	username: string;
 	/** An existing account, not logged in in the browser. */
@@ -32,6 +106,16 @@ export const test = base.extend<Fixtures>({
 		expect(response.ok()).toBe(true);
 		const { access_token } = (await response.json()) as { access_token: string };
 		await use({ username, token: access_token });
+	},
+
+	backend: async ({ request, account }, use) => {
+		const backend = new Backend(request, account.token);
+		await backend.call('POST', '/settings/currencies/', 'EUR');
+		await backend.call('POST', '/settings/currencies/', 'USD');
+		await backend.categories(YEAR, 'expense', ['Food/Market', 'Food/Bar', 'Home/Rent', 'Health']);
+		await backend.categories(YEAR, 'income', ['Salary']);
+		await backend.categories(YEAR - 1, 'expense', ['Food/Bar', 'Old']);
+		await use(backend);
 	}
 });
 

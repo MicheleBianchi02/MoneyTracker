@@ -21,6 +21,12 @@ export function formatAmount(value: number, format: ValueFormat): string {
 	return integer.replace(pattern, group) + decimal + fraction;
 }
 
+/** The text to edit an existing amount: the user's decimal separator, no grouping. */
+export function amountToInput(value: number, format: ValueFormat): string {
+	const decimal = format === 'scientific' ? '.' : SEPARATORS[format][1];
+	return Math.abs(value).toFixed(2).replace('.', decimal);
+}
+
 // "1250", "12,5", "12.50", ",50"
 const PLAIN = /^(\d*)(?:[.,](\d{0,2}))?$/;
 // "1.234", "1,234,567.89", "1 234,5": groups of three, one kind of separator

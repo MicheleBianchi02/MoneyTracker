@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { groupByDay, mergeTransactions, nextPage, type Transaction } from '../../src/index.ts';
+
+const row = (id: number, date: string): Transaction => ({
+	id,
+	id_user: 1,
+	tr_date: date,
+	tr_type: 'expense',
+	primary: 'Food',
+	secondary: null,
+	name: `Row ${id}`,
+	value: 1,
+	currency: 'EUR',
+	description: ''
+});
+const ids = (rows: Transaction[]) => rows.map(({ id }) => id);
+
+describe('mergeTransactions', () => {
+	it('removes duplicates and puts the newest first, then the last recorded', () => {
+		const rows = [row(5, '2026-12-03'), row(2, '2026-12-02')];
+		const page = [row(2, '2026-12-02'), row(9, '2026-12-02'), row(7, '2026-11-30')];
+		expect(ids(mergeTransactions(rows, page))).toEqual([5, 9, 2, 7]);
+	});
+});
+
+describe('nextPage', () => {
+	it('starts again from the oldest day, with room for its known rows', () => {
+		const rows = [row(3, '2026-12-03'), row(2, '2026-12-02'), row(1, '2026-12-02')];
+		expect(nextPage(rows, 50)).toEqual({ end: '2026-12-02', limit: 52 });
+		expect(nextPage([], 50)).toEqual({ end: undefined, limit: 50 });
+	});
+
+	it('never loses a row, even if the backend shuffles each day on every request', () => {
+		// 90 rows on one day is more than a page.
+		const all = [
+			...Array.from({ length: 90 }, (_, i) => row(i + 1, '2026-12-10')),
+			...Array.from({ length: 40 }, (_, i) => row(i + 100, `2026-11-${10 + (i % 15)}`))
+		];
+		const backend = (end: string | undefined, limit: number) =>
+			all
+				.filter(({ tr_date }) => !end || tr_date <= end)
+				.map((item) => ({ item, random: Math.random() }))
+				.sort((a, b) => b.item.tr_date.localeCompare(a.item.tr_date) || a.random - b.random)
+				.slice(0, limit)
+				.map(({ item }) => item);
+
+		let rows: Transaction[] = [];
+		for (let request = 0; request < 10; request++) {
+			const { end, limit } = nextPage(rows, 20);
+			const page = backend(end, limit);
+			rows = mergeTransactions(rows, page);
+			if (page.length < limit) break;
+		}
+		expect(ids(rows).sort((a, b) => a - b)).toEqual(ids(all).sort((a, b) => a - b));
+	});
+});
+
+describe('groupByDay', () => {
+	it('keeps the order', () => {
+		const days = groupByDay([row(3, '2026-12-03'), row(2, '2026-12-02'), row(1, '2026-12-02')]);
+		expect(days.map(({ date, transactions }) => [date, ids(transactions)])).toEqual([
+			['2026-12-03', [3]],
+			['2026-12-02', [2, 1]]
+		]);
+		expect(groupByDay([])).toEqual([]);
+	});
+});

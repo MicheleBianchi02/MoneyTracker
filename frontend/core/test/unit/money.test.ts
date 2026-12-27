@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatAmount, parseAmount, type ValueFormat } from '../../src/index.ts';
+import { amountToInput, formatAmount, parseAmount, type ValueFormat } from '../../src/index.ts';
 
 const NBSP = '\u00a0';
 
@@ -84,6 +84,21 @@ describe('parseAmount', () => {
 	])('reads back what formatAmount writes in %s', (format) => {
 		for (const value of [0.01, 9.99, 100, 1000, 12345.6, 123456.78, 1234567.89]) {
 			expect(parseAmount(formatAmount(value, format))).toBe(value);
+		}
+	});
+});
+
+describe('amountToInput', () => {
+	it("uses the user's decimal separator and no grouping", () => {
+		expect(amountToInput(1234.5, 'dot_comma')).toBe('1234,50');
+		expect(amountToInput(1234.5, 'comma_dot')).toBe('1234.50');
+		expect(amountToInput(1234.5, 'scientific')).toBe('1234.50');
+	});
+
+	it('can always be read back', () => {
+		for (const value of [0.01, 7, 999.99, 1234567.89]) {
+			expect(parseAmount(amountToInput(value, 'dot_comma'))).toBe(value);
+			expect(parseAmount(amountToInput(value, 'indian'))).toBe(value);
 		}
 	});
 });

@@ -7,7 +7,7 @@
 	type Props = Omit<HTMLInputAttributes, 'type' | 'value'> & {
 		label: string;
 		value: string;
-		type?: 'text' | 'password';
+		type?: 'text' | 'password' | 'date';
 		hint?: string;
 		error?: string;
 		input?: HTMLInputElement;
