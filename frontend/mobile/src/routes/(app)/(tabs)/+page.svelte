@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { errorMessage } from '@moneytracker/core';
+	import { errorMessage, listFilterQuery, type ListFilter } from '@moneytracker/core';
 	import CalendarOff from '@lucide/svelte/icons/calendar-off';
 	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -10,14 +10,22 @@
 	import RateWarning from '#lib/components/RateWarning.svelte';
 	import ShareBar from '#lib/components/ShareBar.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
+	import SpendingChart from '#lib/components/SpendingChart.svelte';
 	import StateMessage from '#lib/components/StateMessage.svelte';
+	import TransactionLink from '#lib/components/TransactionLink.svelte';
 	import TransactionRow from '#lib/components/TransactionRow.svelte';
-	import { formatMonth, t } from '#lib/i18n/index.ts';
+	import { formatDay, formatMonth, t } from '#lib/i18n/index.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	let { month, currency } = $derived(data);
+
+	/** The transactions of this month, or some of them. */
+	function listAddress(filter: Partial<ListFilter> = {}) {
+		const query = listFilterQuery({ period: { kind: 'month', ...month }, search: '', ...filter });
+		return resolve(`/(app)/(tabs)/transactions?${query}`);
+	}
 </script>
 
 <svelte:head><title>{t.nav.home} · {t.appName}</title></svelte:head>
@@ -29,7 +37,7 @@
 		<Skeleton class="h-44 rounded-box" />
 		<Skeleton class="h-64 rounded-box" />
 	</div>
-{:then { income, expense, ratesValid, topExpenses, recent }}
+{:then { income, expense, ratesValid, recent, topExpenses, categories, spending }}
 	<section class="animate-fade rounded-box p-5 hero-gradient shadow-card">
 		<h2 class="text-caption">{t.home.balance}</h2>
 		<!-- 10vw: millions fit on one line, also on a small phone or with large text. -->
@@ -52,14 +60,9 @@
 
 	{#if topExpenses.length > 0}
 		<section class="animate-fade surface p-4">
-			<h2 class="mb-3 font-semibold">{t.home.topExpenses}</h2>
-			<ul class="flex flex-col gap-4">
-				{#each topExpenses as { name, total } (name)}
-					<li>
-						<ShareBar {name} {total} {currency} fraction={total / topExpenses[0].total} />
-					</li>
-				{/each}
-			</ul>
+			<h2 class="mb-2 font-semibold">{t.home.spending}</h2>
+			<!-- Created again for another month, so it starts from its last day. -->
+			{#key spending}<SpendingChart {month} {currency} {...spending} />{/key}
 		</section>
 	{/if}
 
@@ -68,7 +71,7 @@
 			<div class="flex items-center justify-between pl-4">
 				<h2 class="font-semibold">{t.home.recent}</h2>
 				<a
-					href={resolve('transactions')}
+					href={listAddress()}
 					class="flex h-12 items-center rounded-box px-4 font-medium text-primary"
 				>
 					{t.home.seeAll}
@@ -80,6 +83,50 @@
 				{/each}
 			</ul>
 		</section>
+
+		{#if topExpenses.length > 0}
+			<section class="animate-fade surface p-4 pb-2">
+				<h2 class="mb-1 font-semibold">{t.home.topExpenses}</h2>
+				<ul>
+					{#each topExpenses as { transaction, value } (transaction.id)}
+						<li>
+							<TransactionLink {transaction} class="block rounded-field py-2">
+								<ShareBar
+									category={transaction.primary}
+									title={transaction.name || transaction.primary}
+									detail="{transaction.primary} · {formatDay(transaction.tr_date)}"
+									value={transaction.value}
+									currency={transaction.currency}
+									fraction={value / topExpenses[0].value}
+								/>
+							</TransactionLink>
+						</li>
+					{/each}
+				</ul>
+			</section>
+
+			<section class="animate-fade surface p-4 pb-2">
+				<h2 class="mb-1 font-semibold">{t.home.byCategory}</h2>
+				<ul>
+					{#each categories as { name, total } (name)}
+						<li>
+							<a
+								href={listAddress({ type: 'expense', primary: name })}
+								class="block rounded-field py-2"
+							>
+								<ShareBar
+									category={name}
+									title={name}
+									value={total}
+									{currency}
+									fraction={total / categories[0].total}
+								/>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
 	{:else}
 		<div class="animate-fade surface">
 			<StateMessage

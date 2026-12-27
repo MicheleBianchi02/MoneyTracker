@@ -15,7 +15,7 @@ declare global {
 			/** The row to edit: the backend can't fetch a single transaction. */
 			transaction?: Transaction;
 			/** The open bottom sheet. Kept here so that the Back button closes it. */
-			sheet?: 'delete';
+			sheet?: 'delete' | 'month' | 'filter';
 		}
 		// interface Platform {}
 	}

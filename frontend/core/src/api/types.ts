@@ -45,3 +45,6 @@ export type Settings = {
 		options: { value: SettingValues[Name]; caption: string }[];
 	};
 };
+
+/** What a transaction is worth in another currency. For reports only, never for editing. */
+export type DatedValue = { id: number; date: string; value: number };

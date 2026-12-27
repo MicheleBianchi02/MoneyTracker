@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { groupByDay, mergeTransactions, nextPage, type Transaction } from '../../src/index.ts';
+import {
+	groupByDay,
+	groupByMonth,
+	matchesSearch,
+	mergeTransactions,
+	nextPage,
+	type Transaction
+} from '../../src/index.ts';
 
 const row = (id: number, date: string): Transaction => ({
 	id,
@@ -63,5 +70,35 @@ describe('groupByDay', () => {
 			['2026-12-02', [2, 1]]
 		]);
 		expect(groupByDay([])).toEqual([]);
+	});
+});
+
+describe('groupByMonth', () => {
+	it('separates the same month of different years', () => {
+		const rows = [
+			row(4, '2026-12-03'),
+			row(3, '2026-12-01'),
+			row(2, '2026-11-30'),
+			row(1, '2025-11-30')
+		];
+		expect(
+			groupByMonth(rows).map(({ year, month, transactions }) => [year, month, ids(transactions)])
+		).toEqual([
+			[2026, 12, [4, 3]],
+			[2026, 11, [2]],
+			[2025, 11, [1]]
+		]);
+	});
+});
+
+describe('matchesSearch', () => {
+	const coffee = { ...row(1, '2026-12-01'), name: 'Caffè al bar', description: 'With Anna\nRome' };
+
+	it.each(['caff', 'BAR', 'caffe', 'anna', 'rome caffè', ' bar ', ''])('finds %j', (search) => {
+		expect(matchesSearch(coffee, search)).toBe(true);
+	});
+
+	it.each(['tea', 'bar milan', 'food', 'barwith'])('does not find %j', (search) => {
+		expect(matchesSearch(coffee, search)).toBe(false);
 	});
 });

@@ -53,7 +53,7 @@ test('income has its own categories and no subcategory', async ({ page, backend 
 	await expect(choose(page, 'Food')).toHaveCount(0);
 	await amount(page).fill('1.900');
 	await pick(page, 'Salary');
-	await page.getByLabel('Name').fill(' December pay ');
+	await page.getByLabel('Name', { exact: true }).fill(' December pay ');
 	await page.getByLabel('Notes').fill('line 1\nline 2');
 	await save(page).click();
 	// Opened directly, so there is no previous screen to go back to.
@@ -111,7 +111,7 @@ test('after an error everything typed is still there', async ({ page, backend })
 	await amount(page).fill('7');
 	await pick(page, 'Food');
 	await pick(page, 'Bar');
-	await page.getByLabel('Name').fill('Coffee');
+	await page.getByLabel('Name', { exact: true }).fill('Coffee');
 	await page.route('/api/transactions/', (route) => route.fulfill({ status: 502, body: '' }));
 	await save(page).click();
 	await expect(page.getByRole('alert')).toHaveText("Can't reach the server.");
@@ -134,7 +134,7 @@ test('editing changes only what the user changes', async ({ page, backend }) => 
 	await expect(page.getByRole('heading', { name: 'Edit expense' })).toBeVisible();
 	await expect(choose(page, 'Bar')).toBeChecked();
 	await expect(page.getByLabel('Currency')).toHaveValue('USD');
-	await page.getByLabel('Name').fill('Night taxi');
+	await page.getByLabel('Name', { exact: true }).fill('Night taxi');
 	await save(page).click();
 
 	await expect(page).toHaveURL('/transactions');
@@ -272,7 +272,7 @@ test('a long list loads completely, and keeps its place after an edit', async ({
 	const before = await page.evaluate(() => scrollY);
 	expect(before).toBeGreaterThan(1000);
 	await row(page, 'Other 40').click();
-	await page.getByLabel('Name').fill('Changed');
+	await page.getByLabel('Name', { exact: true }).fill('Changed');
 	await save(page).click();
 	await expect(row(page, 'Changed')).toBeInViewport();
 	expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(5);

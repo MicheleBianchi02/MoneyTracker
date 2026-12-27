@@ -45,3 +45,11 @@ export function addMonths({ year, month }: Month, delta: number): Month {
 	const index = year * 12 + (month - 1) + delta;
 	return { year: Math.floor(index / 12), month: (index % 12) + 1 };
 }
+
+export function daysInMonth({ year, month }: Month): number {
+	return new Date(year, month, 0).getDate();
+}
+
+export function isIsoDate(text: string): boolean {
+	return /^\d{4}-\d{2}-\d{2}$/.test(text) && toIsoDate(fromIsoDate(text)) === text;
+}

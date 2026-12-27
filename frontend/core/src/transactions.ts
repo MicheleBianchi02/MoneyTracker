@@ -1,4 +1,5 @@
 import type { Transaction } from './api/types.ts';
+import type { Month } from './dates.ts';
 
 /** Newest first. On the same day, the last one recorded comes first. */
 const newestFirst = (a: Transaction, b: Transaction) =>
@@ -36,4 +37,33 @@ export function groupByDay(rows: Transaction[]): TransactionDay[] {
 		else days.push({ date: row.tr_date, transactions: [row] });
 	}
 	return days;
+}
+
+export type TransactionMonth = Month & { transactions: Transaction[] };
+
+/** Splits rows that are already in order into months. */
+export function groupByMonth(rows: Transaction[]): TransactionMonth[] {
+	const months: TransactionMonth[] = [];
+	for (const row of rows) {
+		const [year = 0, month = 0] = row.tr_date.split('-').map(Number);
+		const last = months.at(-1);
+		if (last?.year === year && last.month === month) last.transactions.push(row);
+		else months.push({ year, month, transactions: [row] });
+	}
+	return months;
+}
+
+/** Without accents or capitals, so that "caffe" finds "Caffè". */
+const simplify = (text: string) =>
+	text
+		.normalize('NFD')
+		.replace(/\p{Diacritic}/gu, '')
+		.toLowerCase();
+
+/** True if every word of the search is somewhere in the name or in the notes. */
+export function matchesSearch({ name, description }: Transaction, search: string): boolean {
+	const text = simplify(`${name}\n${description}`);
+	return simplify(search)
+		.split(/\s+/)
+		.every((word) => text.includes(word));
 }

@@ -1,4 +1,4 @@
-<!-- A row of options of which exactly one is chosen. -->
+<!-- Options of which exactly one is chosen. In a row, or more if the text is large. -->
 <script lang="ts" generics="Value extends string">
 	type Props = {
 		name: string;
@@ -14,11 +14,11 @@
 <div
 	role="radiogroup"
 	aria-label={label}
-	class="grid auto-cols-fr grid-flow-col gap-1 rounded-field bg-base-200 p-1"
+	class="flex flex-wrap gap-1 rounded-field bg-base-200 p-1"
 >
 	{#each options as option (option.value)}
 		<label
-			class="grid h-12 cursor-pointer place-items-center rounded-field text-muted has-checked:bg-primary has-checked:font-semibold has-checked:text-primary-content has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+			class="grid h-12 min-w-fit flex-1 cursor-pointer place-items-center rounded-field px-1 text-muted has-checked:bg-primary has-checked:font-semibold has-checked:text-primary-content has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
 		>
 			<input
 				type="radio"

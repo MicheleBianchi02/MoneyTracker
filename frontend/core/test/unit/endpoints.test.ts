@@ -105,6 +105,17 @@ describe('transactions', () => {
 	});
 });
 
+describe('converted values', () => {
+	it('returns only what a chart needs', async () => {
+		request.mockResolvedValue({ transactions: [{ ...transaction, id: 3 }], is_valid: false });
+		expect(await api.listConvertedValues('USD', 'expense', range)).toEqual({
+			values: [{ id: 3, date: '2026-12-27', value: 12.5 }],
+			isValid: false
+		});
+		expect(request.mock.calls[0]?.[2]).toMatchObject({ query: { to_currency: 'USD' } });
+	});
+});
+
 describe('categories, settings and currencies', () => {
 	it('sends categories as a list and a new name in the query', async () => {
 		const category = {

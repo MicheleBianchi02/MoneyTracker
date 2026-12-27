@@ -1,34 +1,42 @@
-<!-- Transactions by day. Loads more while scrolling. -->
+<!-- Transactions by month, as cards for each day or as a table. Loads more while scrolling. -->
 <script lang="ts">
 	import {
 		errorMessage,
 		groupByDay,
+		groupByMonth,
 		mergeTransactions,
 		nextPage,
-		type Transaction
+		type Transaction,
+		type TransactionFilter
 	} from '@moneytracker/core';
 	import { untrack } from 'svelte';
 	import { beforeNavigate } from '$app/navigation';
 	import { api } from '#lib/api.ts';
-	import { formatDay, t } from '#lib/i18n/index.ts';
+	import { formatDay, formatMonth, t } from '#lib/i18n/index.ts';
 	import { listMemory } from '#lib/list-memory.ts';
+	import { getListView } from '#lib/list-view.ts';
 	import ErrorState from './ErrorState.svelte';
 	import Skeleton from './Skeleton.svelte';
 	import TransactionRow from './TransactionRow.svelte';
+	import TransactionTable from './TransactionTable.svelte';
 
 	type Props = {
 		/** The first page. A new list is created when it changes. */
 		first: { rows: Transaction[]; complete: boolean };
 		pageSize: number;
+		/** What the first page was asked with. */
+		filter: TransactionFilter;
 	};
 
-	let { first, pageSize }: Props = $props();
+	let { first, pageSize, filter }: Props = $props();
 
 	let rows = $state.raw(untrack(() => first.rows));
 	let complete = $state(untrack(() => first.complete));
 	let failure = $state('');
 	let loading = false;
-	let days = $derived(groupByDay(rows));
+	let months = $derived(groupByMonth(rows));
+	const id = $props.id();
+	const view = getListView();
 
 	async function loadMore() {
 		if (loading) return;
@@ -36,7 +44,13 @@
 		failure = '';
 		try {
 			const { end, limit } = nextPage(rows, pageSize);
-			const page = await api.listTransactions({ end, limit, order: 'date', orderDir: 'DESC' });
+			const page = await api.listTransactions({
+				...filter,
+				end,
+				limit,
+				order: 'date',
+				orderDir: 'DESC'
+			});
 			complete = page.length < limit;
 			rows = mergeTransactions(rows, page);
 		} catch (error) {
@@ -63,14 +77,29 @@
 	});
 </script>
 
-{#each days as { date, transactions } (date)}
-	<section>
-		<h2 class="px-1 pb-1.5 text-caption font-medium text-muted">{formatDay(date)}</h2>
-		<ul class="divide-y divide-base-300 surface">
-			{#each transactions as transaction (transaction.id)}
-				<li><TransactionRow {transaction} /></li>
+{#each months as { year, month, transactions }, index (`${year}-${month}`)}
+	<section class={['flex flex-col gap-3', index > 0 && 'mt-4']}>
+		<!-- Stays in view while its month scrolls by. -->
+		<h2
+			id="{id}-{year}-{month}"
+			class="sticky top-0 z-2 -mx-4 border-b border-base-300 bg-base-200 px-5 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2 text-lg font-semibold"
+		>
+			{formatMonth(year, month)}
+		</h2>
+		{#if view === 'table'}
+			<TransactionTable {transactions} labelledby="{id}-{year}-{month}" />
+		{:else}
+			{#each groupByDay(transactions) as { date, transactions: ofDay } (date)}
+				<section>
+					<h3 class="px-1 pb-1.5 text-caption font-medium text-muted">{formatDay(date)}</h3>
+					<ul class="divide-y divide-base-300 surface">
+						{#each ofDay as transaction (transaction.id)}
+							<li><TransactionRow {transaction} /></li>
+						{/each}
+					</ul>
+				</section>
 			{/each}
-		</ul>
+		{/if}
 	</section>
 {/each}
 

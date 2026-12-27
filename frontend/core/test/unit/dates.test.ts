@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
 	addMonths,
+	daysInMonth,
 	fromIsoDate,
+	isIsoDate,
 	monthKey,
 	monthRange,
 	parseMonthKey,
@@ -51,5 +53,14 @@ describe('months', () => {
 		expect(addMonths({ year: 2026, month: 12 }, 1)).toEqual({ year: 2027, month: 1 });
 		expect(addMonths({ year: 2026, month: 1 }, -1)).toEqual({ year: 2025, month: 12 });
 		expect(addMonths({ year: 2026, month: 5 }, -17)).toEqual({ year: 2024, month: 12 });
+	});
+
+	it('knows the length of a month and which dates exist', () => {
+		expect(daysInMonth({ year: 2028, month: 2 })).toBe(29);
+		expect(daysInMonth({ year: 2026, month: 12 })).toBe(31);
+		expect(isIsoDate('2028-02-29')).toBe(true);
+		for (const text of ['2026-02-29', '2026-2-1', '', '2026-12-01x']) {
+			expect(isIsoDate(text)).toBe(false);
+		}
 	});
 });

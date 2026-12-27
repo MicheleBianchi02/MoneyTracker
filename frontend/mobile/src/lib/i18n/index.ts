@@ -26,3 +26,21 @@ export function formatDay(iso: string): string {
 		})
 		.replace(',', '');
 }
+
+export function monthName(month: number, style: 'short' | 'long'): string {
+	return new Date(2000, month - 1).toLocaleDateString(locale, { month: style });
+}
+
+/** "5 Jan 2026" */
+export function formatDate(iso: string): string {
+	return fromIsoDate(iso).toLocaleDateString(locale, {
+		day: 'numeric',
+		month: 'short',
+		year: 'numeric'
+	});
+}
+
+/** "1.5K", for the scale of a chart. */
+export function formatCompact(value: number): string {
+	return value.toLocaleString(locale, { notation: 'compact' });
+}

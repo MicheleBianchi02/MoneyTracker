@@ -56,6 +56,9 @@ export const en = {
 		previousMonth: 'Previous month',
 		nextMonth: 'Next month',
 		topExpenses: 'Top expenses',
+		byCategory: 'By category',
+		spending: 'Spending during the month',
+		chartDay: 'Day of the month',
 		recent: 'Recent',
 		seeAll: 'See all',
 		emptyTitle: 'Nothing here yet',
@@ -67,7 +70,35 @@ export const en = {
 		emptyTitle: 'No transactions yet',
 		empty: 'Record your first income or expense.',
 		add: 'Add transaction',
-		loadingMore: 'Loading more'
+		loadingMore: 'Loading more',
+		day: 'Day'
+	},
+
+	period: {
+		label: 'Period',
+		kinds: { all: 'All', month: 'Month', year: 'Year', custom: 'Custom' },
+		chooseMonth: 'Choose a month',
+		month: 'Month',
+		year: 'Year',
+		previousYear: 'Previous year',
+		nextYear: 'Next year',
+		from: 'From',
+		to: 'To',
+		invalid: 'Enter two dates, the first one not after the second.'
+	},
+
+	filters: {
+		title: 'Filters',
+		search: 'Search name or notes',
+		allTypes: 'All',
+		allCategories: 'All categories',
+		allSubcategories: 'All subcategories',
+		typeFirst: 'To filter by category, choose Expense or Income first.',
+		apply: 'Show transactions',
+		clear: 'Clear filters',
+		remove: (name: string) => `Remove filter: ${name}`,
+		noneTitle: 'No matching transactions',
+		none: 'Try another search or fewer filters.'
 	},
 
 	form: {
@@ -105,7 +136,10 @@ export const en = {
 		loggedInAs: (username: string) => `Logged in as ${username}`,
 		logout: 'Log out',
 		theme: 'Theme',
-		themes: { system: 'System', light: 'Light', dark: 'Dark' }
+		themes: { system: 'System', light: 'Light', dark: 'Dark' },
+		listView: 'Transaction list',
+		listViews: { cards: 'Cards', table: 'Table' },
+		listViewHint: 'Saved on this device only.'
 	},
 
 	errors: {

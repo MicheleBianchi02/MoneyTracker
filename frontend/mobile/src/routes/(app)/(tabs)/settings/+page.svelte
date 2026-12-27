@@ -7,6 +7,7 @@
 	import Button from '#lib/components/Button.svelte';
 	import Segmented from '#lib/components/Segmented.svelte';
 	import { t } from '#lib/i18n/index.ts';
+	import { getListView, setListView, type ListView } from '#lib/list-view.ts';
 	import { endSession } from '#lib/session.ts';
 	import { applyTheme, type Theme } from '#lib/theme.ts';
 	import type { PageProps } from './$types';
@@ -15,6 +16,8 @@
 
 	const themes: Theme[] = ['system', 'light', 'dark'];
 	let theme = $derived(data.settings.theme.value);
+	const listViews: ListView[] = ['cards', 'table'];
+	let listView = $state(getListView());
 	let failure = $state('');
 
 	async function changeTheme(choice: Theme) {
@@ -48,6 +51,21 @@
 		value={theme}
 		onchange={changeTheme}
 	/>
+</section>
+
+<section class="flex flex-col gap-3 surface p-4">
+	<h2 class="font-semibold">{t.settings.listView}</h2>
+	<Segmented
+		name="list-view"
+		label={t.settings.listView}
+		options={listViews.map((value) => ({ value, label: t.settings.listViews[value] }))}
+		value={listView}
+		onchange={(choice: ListView) => {
+			listView = choice;
+			setListView(choice);
+		}}
+	/>
+	<p class="text-caption text-muted">{t.settings.listViewHint}</p>
 </section>
 
 <section class="flex flex-col gap-3 surface p-4">

@@ -6,6 +6,7 @@ import type {
 	Balance,
 	CategoryRow,
 	Currency,
+	DatedValue,
 	NewCategory,
 	NewTransaction,
 	SettingName,
@@ -122,9 +123,32 @@ export function createApi(request: Client) {
 				timeoutMs: SLOW
 			}),
 
+		/**
+		 * Each transaction's value in one currency. Leaves out everything else, so a
+		 * converted amount can never end up in the edit form.
+		 */
+		async listConvertedValues(
+			toCurrency: string,
+			type: TransactionType,
+			{ begin, end }: DateRange
+		): Promise<{ values: DatedValue[]; isValid: boolean }> {
+			const { transactions, is_valid } = await request<{
+				transactions: Transaction[];
+				is_valid: boolean;
+			}>('GET', '/transactions/', {
+				query: { to_currency: toCurrency, tr_type: type, begin_date: begin, end_date: end },
+				timeoutMs: SLOW
+			});
+			return {
+				values: transactions.map(({ id, tr_date, value }) => ({ id, date: tr_date, value })),
+				isValid: is_valid
+			};
+		},
+
 		// Categories
 
-		listCategories: (year: number, type?: TransactionType) =>
+		/** Without a year, the categories of every year. */
+		listCategories: (year?: number, type?: TransactionType) =>
 			request<CategoryRow[]>('GET', '/categories/', { query: { year, cat_type: type } }),
 
 		/** All or nothing. Adding a secondary also creates its primary. */

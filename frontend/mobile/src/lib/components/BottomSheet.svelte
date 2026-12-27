@@ -28,7 +28,7 @@
 		if (open) onclose();
 	}}
 	onclick={(event) => {
-		if (event.target === dialog && event.offsetY < 0) onclose();
+		if (event.target === dialog && event.clientY < dialog.getBoundingClientRect().top) onclose();
 	}}
 >
 	<h2 id="{id}-title" class="text-title font-semibold">{title}</h2>
