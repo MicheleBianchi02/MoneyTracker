@@ -1,16 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import {
 	amountsByMonth,
+	averagedMonths,
+	averageOf,
 	categoryTotals,
+	chartGroups,
 	chartRange,
 	chartScale,
 	cumulativeExpenses,
+	dailyTotals,
 	monthlyTotals,
+	pivotRows,
+	pivotTotals,
 	reportCategories,
+	shadeLevels,
+	sortPivot,
 	summaryYears,
 	totalUntil,
 	yearlyTotals,
 	type ConvertedValue,
+	type PivotOrder,
 	type ReportCategory,
 	type Summary
 } from '../../src/index.ts';
@@ -230,5 +239,130 @@ describe('chartRange', () => {
 			expect(lines.at(-1)).toBeGreaterThanOrEqual(high);
 			expect(lines).toContain(0);
 		}
+	});
+});
+
+describe('pivot tables', () => {
+	const months = ['2026-01', '2026-12'];
+	const known = [
+		{ primary: 'Food', secondary: 'Bar' },
+		{ primary: 'Health', secondary: null }
+	];
+
+	it('has one row per category, and its subcategories add up to it', () => {
+		expect(pivotRows(summary, months)).toEqual([
+			{
+				name: 'Food',
+				values: [30, 30],
+				total: 60,
+				secondaries: [
+					{ name: 'Market', values: [30, 20], total: 50, secondaries: [] },
+					{ name: null, values: [0, 10], total: 10, secondaries: [] }
+				]
+			},
+			{
+				name: 'Home',
+				values: [140, 0],
+				total: 140,
+				secondaries: [{ name: 'Rent', values: [140, 0], total: 140, secondaries: [] }]
+			}
+		]);
+	});
+
+	it('adds known categories without amounts, but no empty "no subcategory"', () => {
+		const rows = pivotRows({ Home: { Rent: {}, 'N/A': {} } }, months, known);
+		expect(rows.map(({ name, total }) => [name, total])).toEqual([
+			['Food', 0],
+			['Health', 0],
+			['Home', 0]
+		]);
+		expect(rows.map(({ secondaries }) => secondaries.map(({ name }) => name))).toEqual([
+			['Bar'],
+			[],
+			['Rent']
+		]);
+	});
+
+	it('does not divide what was only recorded on the category', () => {
+		const [row] = pivotRows({ Health: { 'N/A': { '2026-01': 5 } } }, months);
+		expect(row).toEqual({ name: 'Health', values: [5, 0], total: 5, secondaries: [] });
+	});
+
+	it('takes years as columns, and its totals match the other calculations', () => {
+		const several: Summary = {
+			Food: { Market: { '2025-03': 1, '2026-01': 2 } },
+			Home: { 'N/A': { '2026-05': 4 } }
+		};
+		const rows = pivotRows(several, ['2025', '2026']);
+		expect(pivotTotals(rows, 2)).toEqual([1, 6]);
+		expect(pivotTotals(rows, 2)).toEqual(yearlyTotals(several, 2025, 2026));
+		expect(pivotTotals([], 2)).toEqual([0, 0]);
+	});
+
+	it('sorts categories and, inside them, subcategories', () => {
+		const order = (column: PivotOrder['column'], descending: boolean) =>
+			sortPivot(pivotRows(summary, months, known), { column, descending }, 1).map(
+				({ name, secondaries }) => [name, ...secondaries.map((item) => item.name)]
+			);
+		expect(order('name', true)).toEqual([
+			['Home', 'Rent'],
+			['Health'],
+			['Food', 'Market', 'Bar', null]
+		]);
+		expect(order('total', true)).toEqual([
+			['Home', 'Rent'],
+			['Food', 'Market', null, 'Bar'],
+			['Health']
+		]);
+		expect(order(1, true)[0]).toEqual(['Food', 'Market', null, 'Bar']);
+		expect(order('average', false)[0]).toEqual(['Health']);
+	});
+});
+
+describe('averages', () => {
+	it('leaves out the months that are still to come', () => {
+		const today = new Date(2026, 2, 5);
+		expect(averagedMonths(2026, today)).toBe(3);
+		expect(averagedMonths(2025, today)).toBe(12);
+		expect(averageOf([3, 6, 9, 100], 3)).toBe(6);
+		expect(averageOf([], 0)).toBe(0);
+	});
+});
+
+describe('chartGroups', () => {
+	it('keeps the largest and names the others', () => {
+		const many: Summary = Object.fromEntries(
+			[5, 1, 9, 3].map((amount) => [`c${amount}`, { 'N/A': { '2026-01': amount } }])
+		);
+		expect(chartGroups(many, 2)).toEqual({ names: ['c9', 'c5'], others: ['c3', 'c1'] });
+		expect(chartGroups(many, 8).others).toEqual([]);
+	});
+});
+
+describe('days of a year', () => {
+	it('adds up one type per day', () => {
+		const value = (date: string, type: 'income' | 'expense', amount: number): ConvertedValue => ({
+			id: 0,
+			date,
+			type,
+			value: amount
+		});
+		const values = [
+			value('2026-01-01', 'expense', 1),
+			value('2026-01-01', 'expense', 2),
+			value('2026-01-01', 'income', 50),
+			value('2026-03-01', 'expense', 4)
+		];
+		expect([...dailyTotals(values, 'expense')]).toEqual([
+			['2026-01-01', 3],
+			['2026-03-01', 4]
+		]);
+	});
+
+	it('spreads the shades evenly, whatever the largest amount is', () => {
+		const shade = shadeLevels([1, 2, 3, 4, 5, 6, 7, 9000], 4);
+		expect([0, 1, 2, 3, 4, 5, 6, 7, 9000].map(shade)).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4]);
+		expect(shadeLevels([], 4)(0)).toBe(0);
+		expect(shadeLevels([5], 4)(5)).toBe(1);
 	});
 });

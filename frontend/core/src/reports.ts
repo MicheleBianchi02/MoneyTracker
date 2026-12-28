@@ -185,3 +185,128 @@ export function reportCategories(summary: Summary, chosen?: ReportCategory): Rep
 
 export const isSameCategory = (a: ReportCategory, b: ReportCategory) =>
 	a.primary === b.primary && a.secondary === b.secondary;
+
+/** A row of a table with one column per month or year. name is null for "no subcategory". */
+export type PivotRow = {
+	name: string | null;
+	values: number[];
+	total: number;
+	/** Empty if everything was recorded directly on the category. */
+	secondaries: PivotRow[];
+};
+
+/**
+ * One row per category with its subcategories, by name. columns are months ("2026-03")
+ * or years ("2026"). The categories of known get a row even without amounts.
+ */
+export function pivotRows(
+	summary: Summary,
+	columns: string[],
+	known: { primary: string; secondary: string | null }[] = []
+): PivotRow[] {
+	const names = new Map<string, Set<string>>();
+	const add = (primary: string, secondary: string | null) => {
+		const secondaries = names.get(primary) ?? new Set();
+		if (secondary !== null) secondaries.add(secondary);
+		names.set(primary, secondaries);
+	};
+	for (const { primary, secondary } of known) add(primary, secondary);
+	for (const [primary, bySecondary] of Object.entries(summary)) {
+		for (const secondary of Object.keys(bySecondary)) add(primary, secondary);
+	}
+
+	const byName = (a: string, b: string) => a.localeCompare(b);
+	const row = (name: string | null, values: number[], secondaries: PivotRow[] = []) => ({
+		name,
+		values,
+		total: sum(values),
+		secondaries
+	});
+	return [...names.keys()].sort(byName).map((primary) => {
+		const secondaries = [...names.get(primary)!]
+			.sort((a, b) => Number(a === NO_SECONDARY) - Number(b === NO_SECONDARY) || byName(a, b))
+			.map((secondary) => {
+				const amounts = Object.entries(summary[primary]?.[secondary] ?? {});
+				const values = columns.map((column) =>
+					sum(amounts.filter(([month]) => month.startsWith(column)).map(([, amount]) => amount))
+				);
+				return row(secondary === NO_SECONDARY ? null : secondary, values);
+			})
+			.filter(({ name, total }) => name !== null || total !== 0);
+		const values = columns.map((_, index) => sum(secondaries.map((item) => item.values[index]!)));
+		const isDivided = secondaries.some(({ name }) => name !== null);
+		return row(primary, values, isDivided ? secondaries : []);
+	});
+}
+
+/** The sums of all rows, by column. */
+export const pivotTotals = (rows: PivotRow[], columns: number): number[] =>
+	Array.from({ length: columns }, (_, index) => sum(rows.map(({ values }) => values[index] ?? 0)));
+
+/** column: the position of a month or year. */
+export type PivotOrder = { column: 'name' | 'total' | 'average' | number; descending: boolean };
+
+/** A sorted copy, with the subcategories sorted in the same way inside their category. */
+export function sortPivot(
+	rows: PivotRow[],
+	{ column, descending }: PivotOrder,
+	averaged: number
+): PivotRow[] {
+	const direction = descending ? -1 : 1;
+	const value = (row: PivotRow) => {
+		if (column === 'average') return averageOf(row.values, averaged);
+		return typeof column === 'number' ? (row.values[column] ?? 0) : row.total;
+	};
+	const byName = (a: PivotRow, b: PivotRow) => {
+		if (a.name === null || b.name === null)
+			return Number(a.name === null) - Number(b.name === null);
+		return a.name.localeCompare(b.name);
+	};
+	const compare = (a: PivotRow, b: PivotRow) => {
+		if (column !== 'name') return direction * (value(a) - value(b)) || byName(a, b);
+		return a.name === null || b.name === null ? byName(a, b) : direction * byName(a, b);
+	};
+	return rows
+		.map((row) => ({ ...row, secondaries: row.secondaries.toSorted(compare) }))
+		.sort(compare);
+}
+
+/** The average of the first values. */
+export const averageOf = (values: number[], count: number): number =>
+	count > 0 ? sum(values.slice(0, count)) / count : 0;
+
+/** How many months of a year count for an average: up to this one in the current year. */
+export function averagedMonths(year: number, today: Date): number {
+	return year === today.getFullYear() ? today.getMonth() + 1 : 12;
+}
+
+/**
+ * The largest categories, which a chart shows one by one, and the names of the others,
+ * which it adds together. From largest to smallest.
+ */
+export function chartGroups(summary: Summary, most: number): { names: string[]; others: string[] } {
+	const names = categoryTotals(summary).map(({ name }) => name);
+	return { names: names.slice(0, most), others: names.slice(most) };
+}
+
+/** What was earned or spent on each day with an amount. */
+export function dailyTotals(values: ConvertedValue[], type: TransactionType): Map<string, number> {
+	const days = new Map<string, number>();
+	for (const row of values) {
+		if (row.type === type) days.set(row.date, (days.get(row.date) ?? 0) + row.value);
+	}
+	return days;
+}
+
+/**
+ * A function from an amount to its shade: 0 for nothing, then 1 to levels. Every shade
+ * gets about as many days, so one very expensive day doesn't make all the others pale.
+ */
+export function shadeLevels(amounts: Iterable<number>, levels: number): (amount: number) => number {
+	const sorted = [...amounts].filter((amount) => amount > 0).sort((a, b) => a - b);
+	const limits = Array.from(
+		{ length: levels - 1 },
+		(_, index) => sorted[Math.ceil(((index + 1) * sorted.length) / levels) - 1] ?? 0
+	);
+	return (amount) => (amount > 0 ? 1 + limits.filter((limit) => amount > limit).length : 0);
+}
