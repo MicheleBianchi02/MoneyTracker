@@ -31,12 +31,12 @@
 	const settings = { href: resolve('settings'), label: t.nav.settings, icon: Settings };
 
 	const ENTRY =
-		'flex min-h-9 w-full items-center gap-3 rounded-field px-2.5 text-left text-muted transition-colors hover:bg-base-content/6 hover:text-base-content max-[1100px]:justify-center max-[1100px]:px-0';
+		'flex min-h-9 w-full items-center gap-3 rounded-field px-2.5 text-left text-muted transition-colors hover:bg-base-content/6 hover:text-base-content @max-[68.75rem]/frame:justify-center @max-[68.75rem]/frame:px-0';
 </script>
 
 {#snippet content(Icon: LucideIcon, label: string)}
-	<Icon size={18} class="shrink-0" aria-hidden="true" />
-	<span class="min-w-0 truncate max-[1100px]:sr-only">{label}</span>
+	<Icon size="1.125rem" class="shrink-0" aria-hidden="true" />
+	<span class="min-w-0 truncate @max-[68.75rem]/frame:sr-only">{label}</span>
 {/snippet}
 
 {#snippet link({ href, label, icon }: { href: string; label: string; icon: LucideIcon })}
@@ -65,20 +65,22 @@
 	aria-label={t.nav.label}
 	class="sticky top-0 z-20 flex h-dvh flex-col gap-1 overflow-y-auto border-r border-base-300 bg-base-100/70 p-3 backdrop-blur-xl"
 >
-	<div class="mb-3 flex h-10 items-center gap-2.5 px-1 max-[1100px]:justify-center">
+	<div class="mb-3 flex h-10 items-center gap-2.5 px-1 @max-[68.75rem]/frame:justify-center">
 		<Logo />
-		<span class="truncate font-semibold max-[1100px]:sr-only">{t.appName}</span>
+		<span class="truncate font-semibold @max-[68.75rem]/frame:sr-only">{t.appName}</span>
 	</div>
 
 	<button
 		type="button"
 		title="{t.nav.add} (N)"
-		class="btn mb-3 min-h-9 justify-start gap-3 px-2.5 text-sm btn-primary max-[1100px]:justify-center max-[1100px]:px-0"
+		class="btn mb-3 min-h-9 justify-start gap-3 px-2.5 text-sm btn-primary @max-[68.75rem]/frame:justify-center @max-[68.75rem]/frame:px-0"
 		onclick={() => editor.add()}
 	>
-		<Plus size={18} class="shrink-0" aria-hidden="true" />
-		<span class="min-w-0 truncate max-[1100px]:sr-only">{t.nav.add}</span>
-		<kbd class="ml-auto text-tiny opacity-75 max-[1100px]:hidden" aria-hidden="true">N</kbd>
+		<Plus size="1.125rem" class="shrink-0" aria-hidden="true" />
+		<span class="min-w-0 truncate @max-[68.75rem]/frame:sr-only">{t.nav.add}</span>
+		<kbd class="ml-auto text-tiny opacity-75 @max-[68.75rem]/frame:hidden" aria-hidden="true">
+			N
+		</kbd>
 	</button>
 
 	{#each links as entry (entry.href)}{@render link(entry)}{/each}
@@ -87,7 +89,10 @@
 		{@render link(settings)}
 		{@render action(Keyboard, t.nav.shortcuts, onshortcuts)}
 		<hr class="my-2 border-base-300" />
-		<p class="truncate px-2.5 text-caption text-muted max-[1100px]:sr-only" title={username}>
+		<p
+			class="truncate px-2.5 text-caption text-muted @max-[68.75rem]/frame:sr-only"
+			title={username}
+		>
 			{username}
 		</p>
 		{@render action(LogOut, t.nav.logout, () => editor.before(() => endSession()))}

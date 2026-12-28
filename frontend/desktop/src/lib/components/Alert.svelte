@@ -5,6 +5,6 @@
 </script>
 
 <p role="alert" class="flex items-start gap-2 rounded-field bg-error/10 p-3 text-error">
-	<CircleAlert size={16} class="mt-0.5 shrink-0" aria-hidden="true" />
+	<CircleAlert size="1rem" class="mt-0.5 shrink-0" aria-hidden="true" />
 	{message}
 </p>

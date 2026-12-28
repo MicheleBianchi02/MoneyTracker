@@ -10,7 +10,7 @@
 
 <div class="flex flex-col items-center gap-2 px-6 py-10 text-center">
 	<div class="mb-2 grid size-14 place-items-center rounded-full bg-primary/10 text-primary">
-		<Icon size={26} aria-hidden="true" />
+		<Icon size="1.625rem" aria-hidden="true" />
 	</div>
 	<p class="font-semibold">{title}</p>
 	<p class="text-muted">{text}</p>

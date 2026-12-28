@@ -176,12 +176,12 @@
 					search: ''
 				})}
 		>
-			<X size={14} aria-hidden="true" />
+			<X size="0.875rem" aria-hidden="true" />
 			{t.filters.clear}
 		</Button>
 	{/if}
 	<label class="input ml-auto h-9 max-w-60 min-w-40 flex-1 text-sm">
-		<Search size={16} class="shrink-0 text-muted" aria-hidden="true" />
+		<Search size="1rem" class="shrink-0 text-muted" aria-hidden="true" />
 		<input
 			bind:this={searchInput}
 			type="search"

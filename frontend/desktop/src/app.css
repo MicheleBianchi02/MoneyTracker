@@ -271,6 +271,11 @@
 		font-weight: 600;
 	}
 
+	/* daisyUI draws the outline of a focused field in this colour. */
+	:is(.input, .select, .textarea):is(:focus, :focus-within) {
+		--input-color: var(--color-primary);
+	}
+
 	:focus-visible {
 		outline: 2px solid var(--color-primary);
 		outline-offset: 2px;

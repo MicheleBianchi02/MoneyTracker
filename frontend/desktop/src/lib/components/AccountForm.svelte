@@ -1,4 +1,4 @@
-<!-- Changes the username or the password, or deletes the account. Shown in a sheet. -->
+<!-- Changes the username or the password, or deletes the account. Shown in a dialog. -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { api } from '#lib/api.ts';

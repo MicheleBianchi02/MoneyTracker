@@ -54,24 +54,27 @@
 	}}
 />
 
-<div
-	class={[
-		'grid min-h-dvh grid-cols-[13.75rem_minmax(0,1fr)] overflow-x-clip max-[1100px]:grid-cols-[4.25rem_minmax(0,1fr)]',
-		editor.current && 'min-[1280px]:grid-cols-[13.75rem_minmax(0,1fr)_23rem]'
-	]}
->
-	<Sidebar
-		username={data.user.username}
-		onshortcuts={() => (showsShortcuts = true)}
-		onquit={() => (asksQuit = true)}
-	/>
-	<main class="mx-auto w-full max-w-[84rem] min-w-0 px-6 pb-10 max-[1100px]:px-4">
-		<!-- Fades in each screen, but nothing when only its address changes. -->
-		{#key page.route.id}<div class="animate-page">{@render children()}</div>{/key}
-	</main>
-	{#if editor.current}
-		{#key editor.current.key}<TransactionPanel transaction={editor.current.transaction} />{/key}
-	{/if}
+<!-- The layout follows the room in rem, so a larger text counts like a narrower window. -->
+<div class="@container/frame">
+	<div
+		class={[
+			'grid min-h-dvh grid-cols-[13.75rem_minmax(0,1fr)] overflow-x-clip @max-[68.75rem]/frame:grid-cols-[4.25rem_minmax(0,1fr)]',
+			editor.current && '@min-[80rem]/frame:grid-cols-[13.75rem_minmax(0,1fr)_23rem]'
+		]}
+	>
+		<Sidebar
+			username={data.user.username}
+			onshortcuts={() => (showsShortcuts = true)}
+			onquit={() => (asksQuit = true)}
+		/>
+		<main class="mx-auto w-full max-w-[84rem] min-w-0 px-6 pb-10 @max-[68.75rem]/frame:px-4">
+			<!-- Fades in each screen, but nothing when only its address changes. -->
+			{#key page.route.id}<div class="animate-page">{@render children()}</div>{/key}
+		</main>
+		{#if editor.current}
+			{#key editor.current.key}<TransactionPanel transaction={editor.current.transaction} />{/key}
+		{/if}
+	</div>
 </div>
 
 <ShortcutsDialog open={showsShortcuts} onclose={() => (showsShortcuts = false)} />

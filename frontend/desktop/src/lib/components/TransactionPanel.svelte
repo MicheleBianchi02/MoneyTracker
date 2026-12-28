@@ -16,6 +16,7 @@
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api } from '#lib/api.ts';
+	import { categoryChanges } from '#lib/category-changes.svelte.ts';
 	import type { CategoryTarget } from '#lib/category-target.ts';
 	import { editor } from '#lib/editor.svelte.ts';
 	import { errorText } from '#lib/errors.ts';
@@ -158,8 +159,9 @@
 		secondary = parent === undefined ? null : name;
 	}
 
+	// Again when the user changes categories while this form is open.
 	$effect(() => {
-		if (year !== null) void untrack(() => loadCategories(year));
+		if (year !== null && categoryChanges.count >= 0) void untrack(() => loadCategories(year));
 	});
 
 	$effect(() => {
@@ -243,7 +245,7 @@
 
 <aside
 	aria-label={title}
-	class="sticky top-0 z-20 flex h-dvh animate-panel flex-col border-l border-base-300 bg-base-100 max-[1279px]:fixed max-[1279px]:inset-y-0 max-[1279px]:right-0 max-[1279px]:w-[min(23rem,100vw)] max-[1279px]:shadow-float"
+	class="sticky top-0 z-20 flex h-dvh animate-panel flex-col border-l border-base-300 bg-base-100 @max-[80rem]/frame:fixed @max-[80rem]/frame:inset-y-0 @max-[80rem]/frame:right-0 @max-[80rem]/frame:w-[min(23rem,100vw)] @max-[80rem]/frame:shadow-float"
 >
 	<header class="flex items-center justify-between gap-2 px-5 pt-4 pb-3">
 		<h2 class="text-base font-semibold">{title}</h2>
@@ -384,7 +386,7 @@
 						bind:value={description}
 						rows="2"
 						placeholder={t.form.optional}
-						class="textarea w-full text-sm focus:[--input-color:var(--color-primary)]"></textarea>
+						class="textarea w-full text-sm"></textarea>
 				</div>
 			</fieldset>
 		</div>

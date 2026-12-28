@@ -34,11 +34,7 @@
 		<input
 			{id}
 			type={revealed ? 'text' : type}
-			class={[
-				'input h-9 w-full text-sm focus:[--input-color:var(--color-primary)]',
-				type === 'password' && 'pr-9',
-				error && 'input-error'
-			]}
+			class={['input h-9 w-full text-sm', type === 'password' && 'pr-9', error && 'input-error']}
 			aria-invalid={error ? true : undefined}
 			aria-describedby={note ? `${id}-note` : undefined}
 			bind:this={input}
@@ -52,7 +48,7 @@
 				aria-label={revealed ? t.auth.hidePassword : t.auth.showPassword}
 				onclick={() => (revealed = !revealed)}
 			>
-				{#if revealed}<EyeOff size={16} />{:else}<Eye size={16} />{/if}
+				{#if revealed}<EyeOff size="1rem" />{:else}<Eye size="1rem" />{/if}
 			</button>
 		{/if}
 	</div>

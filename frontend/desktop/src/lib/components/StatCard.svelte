@@ -38,7 +38,7 @@
 			{t.dashboard.same(compared.period)}
 		{:else}
 			{const Icon = $derived(change > 0 ? ArrowUpRight : ArrowDownRight)}
-			<Icon size={15} aria-hidden="true" />
+			<Icon size="0.9375rem" aria-hidden="true" />
 			<span class="font-medium text-base-content">
 				<Amount value={change} {currency} tone="plain" />
 			</span>

@@ -20,6 +20,9 @@ export function applyTheme(theme: Theme) {
 export const limitFontSize = (size: number) =>
 	Math.min(Math.max(Math.round(size) || NORMAL_FONT, FONT_SIZES.min), FONT_SIZES.max);
 
+/** "118%", for people. */
+export const fontPercent = (size: number) => `${Math.round((size / NORMAL_FONT) * 100)}%`;
+
 /** Every size in the app is in rem, so this scales all of it. */
 export function applyFontSize(size: number) {
 	const scale = `${(limitFontSize(size) / NORMAL_FONT) * 100}%`;

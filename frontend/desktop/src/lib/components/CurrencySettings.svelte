@@ -1,6 +1,6 @@
 <!-- The main currency and the list of the others. Every change is saved at once. -->
 <script lang="ts">
-	import { type Currency } from '@moneytracker/core';
+	import type { Currency } from '@moneytracker/core';
 	import X from '@lucide/svelte/icons/x';
 	import { invalidate } from '$app/navigation';
 	import { api } from '#lib/api.ts';
@@ -8,6 +8,7 @@
 	import { t } from '#lib/i18n/index.ts';
 	import { toast } from '#lib/toast.svelte.ts';
 	import Alert from './Alert.svelte';
+	import IconButton from './IconButton.svelte';
 
 	let { currencies, main }: { currencies: Currency[]; main: string } = $props();
 
@@ -46,8 +47,8 @@
 	}
 </script>
 
-<section class="flex flex-col gap-4 surface p-4">
-	<h2 class="font-semibold">{t.settings.currencies}</h2>
+<section class="flex flex-col gap-5 surface p-5">
+	<h2 class="text-base font-semibold">{t.settings.currencies}</h2>
 	{#if failure}<Alert message={failure} />{/if}
 	<div>
 		<label for="{id}-main" class="mb-1 block text-caption font-medium">
@@ -78,15 +79,12 @@
 				{#each others as { code, name } (code)}
 					<li class="flex items-center">
 						<span class="min-w-0 flex-1 break-words">{code} · {name}</span>
-						<button
-							type="button"
-							aria-label={t.settings.removeCurrency(code)}
+						<IconButton
+							icon={X}
+							label={t.settings.removeCurrency(code)}
 							disabled={working}
-							class="-mr-3 grid size-[48px] shrink-0 place-items-center rounded-field text-muted"
 							onclick={() => run(() => api.deleteCurrency(code), t.common.deleted)}
-						>
-							<X size={16} aria-hidden="true" />
-						</button>
+						/>
 					</li>
 				{/each}
 			</ul>

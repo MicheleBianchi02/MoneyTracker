@@ -4,6 +4,6 @@
 </script>
 
 <p class="flex items-start gap-2 rounded-field bg-warning/10 p-3 text-caption text-warning">
-	<TriangleAlert size={16} class="shrink-0" aria-hidden="true" />
+	<TriangleAlert size="1rem" class="shrink-0" aria-hidden="true" />
 	{t.common.rateWarning}
 </p>

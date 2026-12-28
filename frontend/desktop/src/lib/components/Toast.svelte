@@ -12,7 +12,7 @@
 		<p
 			class="flex animate-page items-center gap-2 rounded-field bg-neutral px-4 py-2.5 text-neutral-content shadow-float"
 		>
-			<Check size={16} aria-hidden="true" />
+			<Check size="1rem" aria-hidden="true" />
 			{toast.message}
 		</p>
 	{/if}

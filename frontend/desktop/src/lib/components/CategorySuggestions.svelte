@@ -131,7 +131,7 @@
 					class="mt-[1.55rem] grid size-9 shrink-0 place-items-center rounded-field bg-secondary text-secondary-content"
 					onclick={() => addOwn(type)}
 				>
-					<Plus size={16} aria-hidden="true" />
+					<Plus size="1rem" aria-hidden="true" />
 				</button>
 			</div>
 		</div>

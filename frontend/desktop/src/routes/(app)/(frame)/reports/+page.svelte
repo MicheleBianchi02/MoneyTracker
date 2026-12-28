@@ -91,10 +91,14 @@
 			/>
 		</div>
 	{:else if !report.value}
-		<div role="status" aria-label={t.common.loading} class="grid gap-4 lg:grid-cols-3">
-			<Skeleton class="h-96 rounded-box lg:col-span-2" />
+		<div
+			role="status"
+			aria-label={t.common.loading}
+			class="grid gap-4 @min-[68.75rem]/frame:grid-cols-3"
+		>
+			<Skeleton class="h-96 rounded-box @min-[68.75rem]/frame:col-span-2" />
 			<Skeleton class="h-96 rounded-box" />
-			<Skeleton class="h-48 rounded-box lg:col-span-3" />
+			<Skeleton class="h-48 rounded-box @min-[68.75rem]/frame:col-span-3" />
 		</div>
 	{:else if report.value.years}
 		<Report

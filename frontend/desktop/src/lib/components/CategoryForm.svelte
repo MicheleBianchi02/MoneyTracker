@@ -1,4 +1,4 @@
-<!-- Adds, renames or deletes a category. Shown in a sheet. -->
+<!-- Adds, renames or deletes a category. Shown in a dialog. -->
 <script lang="ts">
 	import { categoryNameProblem } from '@moneytracker/core';
 	import { untrack } from 'svelte';

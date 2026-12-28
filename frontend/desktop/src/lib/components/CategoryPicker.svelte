@@ -84,7 +84,7 @@
 		class="flex min-h-8 items-center gap-1 rounded-field border border-dashed border-muted/60 px-2.5 text-muted hover:border-primary hover:text-primary"
 		onclick={() => onadd(parent)}
 	>
-		<Plus size={14} aria-hidden="true" />
+		<Plus size="0.875rem" aria-hidden="true" />
 		{t.categories.new}
 	</button>
 {/snippet}

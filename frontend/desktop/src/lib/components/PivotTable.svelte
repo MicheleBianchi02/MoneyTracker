@@ -119,7 +119,7 @@
 			{label}
 			{#if order.column === column}
 				{const Arrow = $derived(order.descending ? ArrowDown : ArrowUp)}
-				<Arrow size={12} class="shrink-0" aria-hidden="true" />
+				<Arrow size="0.75rem" class="shrink-0" aria-hidden="true" />
 			{/if}
 		</button>
 	</th>
@@ -247,7 +247,7 @@
 									onclick={() => toggle(name)}
 								>
 									<ChevronRight
-										size={14}
+										size="0.875rem"
 										class={['shrink-0 transition-transform', isOpen(row) && 'rotate-90']}
 										aria-hidden="true"
 									/>

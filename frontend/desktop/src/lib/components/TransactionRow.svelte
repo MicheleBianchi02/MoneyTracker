@@ -35,7 +35,7 @@
 			<span class="block truncate text-caption text-muted">{category}</span>
 		</span>
 		{#if transaction.description && detail === undefined}
-			<span class="min-w-0 flex-1 truncate text-caption text-muted max-[900px]:hidden">
+			<span class="min-w-0 flex-1 truncate text-caption text-muted @max-[56.25rem]/frame:hidden">
 				{transaction.description}
 			</span>
 		{/if}

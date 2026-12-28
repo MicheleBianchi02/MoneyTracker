@@ -26,7 +26,7 @@
 		{ key: 'name', label: t.form.name },
 		{ key: 'primary', label: t.form.category, class: 'w-[17%]' },
 		{ key: 'secondary', label: t.form.subcategory, class: 'w-[17%]' },
-		{ key: 'description', label: t.form.notes, class: 'max-[900px]:hidden' },
+		{ key: 'description', label: t.form.notes, class: '@max-[56.25rem]/frame:hidden' },
 		{ key: 'amount', label: t.form.amount, class: 'w-36' }
 	];
 </script>
@@ -58,9 +58,9 @@
 							<span class="truncate">{label}</span>
 							{#if order.key === key}
 								{#if order.descending}
-									<ArrowDown size={13} class="shrink-0" aria-hidden="true" />
+									<ArrowDown size="0.8125rem" class="shrink-0" aria-hidden="true" />
 								{:else}
-									<ArrowUp size={13} class="shrink-0" aria-hidden="true" />
+									<ArrowUp size="0.8125rem" class="shrink-0" aria-hidden="true" />
 								{/if}
 							{/if}
 						</button>
@@ -89,7 +89,10 @@
 					</td>
 					<td class="truncate">{transaction.primary}</td>
 					<td class="truncate text-muted">{transaction.secondary}</td>
-					<td class="truncate text-muted max-[900px]:hidden" title={transaction.description}>
+					<td
+						class="truncate text-muted @max-[56.25rem]/frame:hidden"
+						title={transaction.description}
+					>
 						{transaction.description}
 					</td>
 					<td><TransactionAmount {transaction} shown={shownAs(transaction)} /></td>

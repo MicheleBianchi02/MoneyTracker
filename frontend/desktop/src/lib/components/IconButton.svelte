@@ -20,5 +20,5 @@
 	]}
 	{...rest}
 >
-	<Icon size={16} aria-hidden="true" />
+	<Icon size="1rem" aria-hidden="true" />
 </button>

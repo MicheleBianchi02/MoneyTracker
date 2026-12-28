@@ -63,9 +63,9 @@
 		]}
 		onclick={() => (open = !open)}
 	>
-		{#if Icon}<Icon size={16} class="shrink-0" aria-hidden="true" />{/if}
+		{#if Icon}<Icon size="1rem" class="shrink-0" aria-hidden="true" />{/if}
 		{text}
-		<ChevronDown size={14} class="shrink-0 opacity-60" aria-hidden="true" />
+		<ChevronDown size="0.875rem" class="shrink-0 opacity-60" aria-hidden="true" />
 	</button>
 	{#if open}
 		<div
