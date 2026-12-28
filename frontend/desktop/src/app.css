@@ -277,18 +277,7 @@
 	}
 }
 
-/* Only the page fades between screens; the sidebar and the side panel stay still. */
-::view-transition-group(page) {
-	animation-duration: 160ms;
-}
-
 @media (prefers-reduced-motion: reduce) {
-	::view-transition-group(*),
-	::view-transition-old(*),
-	::view-transition-new(*) {
-		animation: none !important;
-	}
-
 	*,
 	::before,
 	::after {

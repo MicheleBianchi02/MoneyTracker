@@ -75,7 +75,7 @@ export const en = {
 
 	dashboard: {
 		balance: 'Balance',
-		balanceTrend: (from: string, to: string) => `Balance of each month, ${from} to ${to}`,
+		trend: (what: string, from: string, to: string) => `${what} of each month, ${from} to ${to}`,
 		currency: 'Currency of this screen',
 		income: 'Income',
 		expenses: 'Expenses',

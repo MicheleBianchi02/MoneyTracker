@@ -2,7 +2,6 @@
 	import '../app.css';
 	import Power from '@lucide/svelte/icons/power';
 	import { onMount } from 'svelte';
-	import { onNavigate } from '$app/navigation';
 	import { appControl } from '#lib/app-control.svelte.ts';
 	import StateMessage from '#lib/components/StateMessage.svelte';
 	import Toast from '#lib/components/Toast.svelte';
@@ -14,19 +13,6 @@
 	onMount(() => {
 		document.getElementById('splash')?.remove();
 		void appControl.start();
-	});
-
-	// Cross-fades between screens, in the browsers that can. Not within the same screen:
-	// there, only what changes moves.
-	onNavigate(({ from, to, complete }) => {
-		if (!document.startViewTransition || from?.route.id === to?.route.id) return;
-		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-		return new Promise((resolve) => {
-			document.startViewTransition(async () => {
-				resolve();
-				await complete.catch(() => {});
-			});
-		});
 	});
 </script>
 

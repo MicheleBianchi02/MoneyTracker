@@ -65,11 +65,9 @@
 		onshortcuts={() => (showsShortcuts = true)}
 		onquit={() => (asksQuit = true)}
 	/>
-	<main
-		class="mx-auto w-full max-w-[84rem] min-w-0 px-6 pb-10 max-[1100px]:px-4"
-		style:view-transition-name={page.route.id ? 'page' : undefined}
-	>
-		{@render children()}
+	<main class="mx-auto w-full max-w-[84rem] min-w-0 px-6 pb-10 max-[1100px]:px-4">
+		<!-- Fades in each screen, but nothing when only its address changes. -->
+		{#key page.route.id}<div class="animate-page">{@render children()}</div>{/key}
 	</main>
 	{#if editor.current}
 		{#key editor.current.key}<TransactionPanel transaction={editor.current.transaction} />{/key}
