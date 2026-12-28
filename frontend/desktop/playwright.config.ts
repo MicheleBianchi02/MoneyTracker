@@ -4,6 +4,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
 	testDir: 'e2e',
 	testMatch: '**/*.e2e.ts',
+	globalSetup: './e2e/global-setup.ts',
 	fullyParallel: true, // every test has its own account
 	use: {
 		baseURL: 'http://127.0.0.1:4174',

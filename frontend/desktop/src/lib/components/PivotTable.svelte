@@ -181,7 +181,7 @@
 	</tr>
 {/snippet}
 
-<section class="surface" aria-labelledby="{id}-title">
+<div class="surface">
 	<header class="flex flex-wrap items-center gap-x-5 gap-y-1 px-5 pt-4 pb-2">
 		<h2 id="{id}-title" class="mr-auto font-semibold">{title}</h2>
 		{#if divided.length > 0}
@@ -279,5 +279,5 @@
 			</tfoot>
 		</table>
 	</div>
-</section>
+</div>
 <!-- eslint-enable svelte/no-navigation-without-resolve -->

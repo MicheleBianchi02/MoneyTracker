@@ -27,6 +27,8 @@ function start(folder: string) {
 }
 
 test('a new user signs up during the first start, and Quit ends the program', async ({ page }) => {
+	test.setTimeout(120_000); // it downloads the currencies and the exchange rates
+
 	const folder = mkdtempSync(path.join(tmpdir(), 'mt-launcher-'));
 	const app = start(folder);
 	const ended = new Promise((resolve) => app.once('exit', resolve));
@@ -43,6 +45,14 @@ test('a new user signs up during the first start, and Quit ends the program', as
 		await page.getByRole('button', { name: 'Continue' }).click();
 		await page.getByRole('button', { name: 'Save categories' }).click();
 		await expect(page).toHaveURL(`${ADDRESS}/`);
+
+		// The first transaction, possibly before the exchange rates have been downloaded.
+		await page.keyboard.press('n');
+		await page.getByLabel('Amount').fill('12.5');
+		await page.getByText('Health', { exact: true }).click();
+		await page.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(page.getByRole('main')).toContainText('12.50', { timeout: 60_000 });
+		await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
 
 		await page.getByRole('button', { name: 'Quit' }).click();
 		await page

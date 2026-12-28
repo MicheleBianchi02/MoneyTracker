@@ -7,6 +7,7 @@
 	import ShortcutsDialog from '#lib/components/ShortcutsDialog.svelte';
 	import Sidebar from '#lib/components/Sidebar.svelte';
 	import TransactionPanel from '#lib/components/TransactionPanel.svelte';
+	import { exchangeRates } from '#lib/exchange-rates.svelte.ts';
 	import { editor } from '#lib/editor.svelte.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { isTaken } from '#lib/keys.ts';
@@ -68,6 +69,9 @@
 			onquit={() => (asksQuit = true)}
 		/>
 		<main class="mx-auto w-full max-w-[84rem] min-w-0 px-6 pb-10 @max-[68.75rem]/frame:px-4">
+			<p role="status" class={['text-caption text-muted', exchangeRates.arriving && 'pt-3']}>
+				{exchangeRates.arriving ? t.common.ratesArriving : ''}
+			</p>
 			<!-- Fades in each screen, but nothing when only its address changes. -->
 			{#key page.route.id}<div class="animate-page">{@render children()}</div>{/key}
 		</main>

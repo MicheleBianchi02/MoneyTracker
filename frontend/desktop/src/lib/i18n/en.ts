@@ -13,7 +13,8 @@ export const en = {
 		deleted: 'Deleted',
 		today: 'Today',
 		yesterday: 'Yesterday',
-		rateWarning: 'Some exchange rates are not up to date, so totals may be slightly off.'
+		rateWarning: 'Some exchange rates are not up to date, so totals may be slightly off.',
+		ratesArriving: 'Downloading the exchange rates. This can take a minute the first time.'
 	},
 
 	nav: {
@@ -182,8 +183,6 @@ export const en = {
 		addSubTo: (name: string) => `New subcategory of ${name}`,
 		new: 'Add',
 		edit: 'Edit category',
-		editSub: 'Edit subcategory',
-		editName: (name: string) => `Edit ${name}`,
 		renameHint: 'The new name also appears on its transactions.',
 		deleteText: (name: string) => `Delete "${name}"? It can't be recovered.`,
 		deleteChildrenFirst: 'To delete this category, delete its subcategories first.',
@@ -317,7 +316,6 @@ export const en = {
 		showOnly: (name: string) => `Show only ${name} in the chart`,
 		showAll: 'Show all categories',
 		compareWith: 'Compare with',
-		nothing: 'Nothing',
 		years: (from: number, to: number) => (from === to ? String(from) : `${from}–${to}`),
 		notOver: (year: number) => `${year} is not over yet.`,
 		chooseMonth: 'Choose a month',
@@ -325,7 +323,6 @@ export const en = {
 		monthHint: 'Click a month to see only its categories.',
 		yearHint: 'Click a year to see its months.',
 		wholeYear: (year: number) => `Show all of ${year}`,
-		shares: 'Shares',
 		sharesOf: (period: string) => `Categories in ${period}`,
 		change: {
 			more: (amount: string, period: string) => `${amount} more than ${period}`,

@@ -187,6 +187,7 @@ An Android app that uses the REST API, in [`frontend/`](frontend/): a web app bu
 |---|---|
 | `frontend/core/` | API client and calculations. No interface, so another app can reuse it |
 | `frontend/mobile/` | The app |
+| `frontend/desktop/` | The [PC app](#pc-app) |
 | `frontend/scripts/` | Development backend and demo data |
 
 ### Setup
@@ -245,6 +246,68 @@ The last two need the development backend. `test:e2e` starts the app itself on p
 
 ---
 
+## PC App
+
+A graphical app for the computer, in [`frontend/desktop/`](frontend/desktop/). It opens in your default browser, while the backend runs on the same computer. For now it is started from this repository; there is no installer yet.
+
+### Build it
+
+You need the same things as for the mobile app, described in [Setup](#setup). Then, from `frontend/`:
+
+```bash
+npm run build:desktop
+```
+
+Repeat this after changing the code.
+
+### Try it with demo data
+
+From `frontend/`, start the app on its own database, in `frontend/.dev/desktop/`. It never touches your real data:
+
+```bash
+./scripts/desktop-app.sh
+```
+
+In a second terminal, also from `frontend/`, create the user `demo` with the password `demo-pass`. This is needed only once:
+
+```bash
+../.venv/bin/python scripts/seed-demo.py http://127.0.0.1:4174/api
+```
+
+Then open `http://127.0.0.1:4174`.
+
+### Use it with your own data
+
+This uses the same database as the terminal app, in `~/.local/share/MoneyTracker/`. Close the terminal app and make a copy first:
+
+```bash
+cp -a ~/.local/share/MoneyTracker ~/MoneyTracker-backup
+```
+
+Then, from the main folder of the repository:
+
+```bash
+.venv/bin/python -m moneytracker.desktop
+```
+
+The browser opens on its own. Log in with the username and password you use in the terminal app.
+
+- Closing the tab doesn't stop the app. Choose **Quit** in the side bar for that.
+- Starting it again while it runs only opens the browser.
+- Press `?` in the app to see the keyboard shortcuts.
+
+### Checks
+
+`npm run check`, `npm run lint` and `npm test` cover the PC app too. The browser tests build the app and start it on port 4174, so stop `desktop-app.sh` first:
+
+```bash
+npm run test:e2e -w desktop
+```
+
+They need an internet connection, because the first start downloads the list of currencies.
+
+---
+
 ## Documentation
 
 Additional documentation is available in the [`docs/`](docs/) directory:
@@ -269,7 +332,8 @@ The following improvements and new features are planned for future releases.
 
 - [ ] **Net worth tracking** — Add backend support for asset and liability accounts (savings, investments, loans, property) to calculate and display a real-time net worth alongside the existing income/expense tracking.
 - [ ] **Budgeting** — Define monthly or annual spending targets per category. Track progress against budgets in the dashboard and surface warnings when a category is approaching or has exceeded its limit.
-- [ ] **Dedicated frontend** — Build a graphical user interface (desktop via Tauri, or web-based) that consumes the existing REST API, making the app accessible to users who prefer a GUI over the TUI.
+- [x] **Dedicated frontend** — The [mobile app](#mobile-app) and the [PC app](#pc-app), which use the existing REST API.
+- [ ] **PC app installer** — A single download with an icon in the applications menu, without needing Python, Node or a terminal.
 - [ ] **Recurring transactions** — Define fixed periodic entries (e.g. monthly rent, annual subscriptions, regular salary) that are auto-logged on schedule, eliminating repetitive manual entry.
 - [ ] **CSV / bank statement import** — Allow users to import transactions directly from CSV or OFX exports provided by their bank, lowering the barrier to entry for users migrating from spreadsheets or other tools.
 - [ ] **Data export** — Export filtered transactions and summary reports to CSV or JSON for external analysis, backup, or migration.

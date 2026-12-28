@@ -45,8 +45,8 @@
 	<p class="w-24 font-medium">{monthName(month + 1, 'long')}</p>
 	<dl class="flex flex-wrap gap-x-5 gap-y-1">
 		{#each lines.toReversed() as { year, values, isLatest, opacity } (year)}
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div
-				role="presentation"
 				class="flex items-center gap-2"
 				onpointerenter={() => (highlighted = year)}
 				onpointerleave={() => (highlighted = undefined)}
