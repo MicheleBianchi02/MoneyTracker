@@ -60,6 +60,12 @@ test('the month changes with the arrows, and everything leads somewhere', async 
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(`May ${YEAR - 1}`);
 	await expect(page.getByText('− 648.00 € than April')).toBeVisible();
 
+	// Quick presses all count.
+	for (let press = 0; press < 5; press++) await page.keyboard.press('ArrowLeft');
+	for (let press = 0; press < 5; press++) await page.keyboard.press('ArrowRight');
+	await expect(page).toHaveURL(`/?month=${YEAR - 1}-05`);
+	await expect(page.getByText('− 648.00 € than April')).toBeVisible();
+
 	// The chart's day, with the keyboard.
 	const day = page.getByRole('slider', { name: 'Day of the month' });
 	await day.focus();

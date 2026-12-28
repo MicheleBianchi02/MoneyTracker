@@ -1,6 +1,7 @@
 import { listFilterQuery, parseListFilter } from '@moneytracker/core';
 import { api } from '#lib/api.ts';
 import { currencyCodes } from '#lib/currencies.ts';
+import { soon } from '#lib/soon.ts';
 import { loadFirstRows, thisYear } from '#lib/transaction-years.ts';
 import type { PageLoad } from './$types';
 
@@ -23,7 +24,7 @@ export const load: PageLoad = async ({ depends, parent, url }) => {
 		if (filter.currency) await first.converted;
 		return { first, filter, currency };
 	});
-	list.catch(() => {}); // the page shows the error itself
+	await soon(list);
 
 	const allCategories = api.listCategories();
 	allCategories.catch(() => {}); // only for the filters

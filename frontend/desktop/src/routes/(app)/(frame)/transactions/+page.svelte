@@ -13,6 +13,7 @@
 	import { onDestroy, untrack } from 'svelte';
 	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { Choice } from '#lib/choice.svelte.ts';
 	import Button from '#lib/components/Button.svelte';
 	import ErrorState from '#lib/components/ErrorState.svelte';
 	import PeriodPicker from '#lib/components/PeriodPicker.svelte';
@@ -30,7 +31,6 @@
 
 	let { data }: PageProps = $props();
 
-	let filter = $derived(data.filter);
 	const list = new Latest(() => data.list);
 	let search = $state(untrack(() => data.filter.search));
 	let searchInput = $state<HTMLInputElement>();
@@ -38,15 +38,21 @@
 	onDestroy(() => clearTimeout(timer));
 
 	/** The filter is part of the address, so Back and a reload keep it. */
-	function show(next: ListFilter) {
+	const choice = new Choice<ListFilter>(
+		() => data.filter,
+		(next, replace) =>
+			goto(resolve(`/(app)/(frame)/transactions?${listFilterQuery(next)}`), {
+				replace,
+				reset: false
+			})
+	);
+	let filter = $derived(choice.value);
+
+	function change(part: Partial<ListFilter>) {
 		clearTimeout(timer);
-		search = next.search;
-		void goto(resolve(`/(app)/(frame)/transactions?${listFilterQuery(next)}`), {
-			replace: true,
-			reset: false
-		});
+		search = part.search ?? search;
+		void choice.change({ ...part, search });
 	}
-	const change = (part: Partial<ListFilter>) => show({ ...filter, search, ...part });
 
 	function searchSoon() {
 		clearTimeout(timer);
@@ -161,7 +167,14 @@
 	{#if filtered}
 		<Button
 			variant="ghost"
-			onclick={() => show({ period: { kind: 'all' }, search: '', currency: filter.currency })}
+			onclick={() =>
+				change({
+					period: { kind: 'all' },
+					type: undefined,
+					primary: undefined,
+					secondary: undefined,
+					search: ''
+				})}
 		>
 			<X size={14} aria-hidden="true" />
 			{t.filters.clear}

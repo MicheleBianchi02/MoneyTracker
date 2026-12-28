@@ -13,6 +13,7 @@ import {
 } from '@moneytracker/core';
 import { api } from '#lib/api.ts';
 import { chosenCurrency, currencyCodes } from '#lib/currencies.ts';
+import { soon } from '#lib/soon.ts';
 import type { PageLoad } from './$types';
 
 const MONTHS = 12; // in the small lines
@@ -97,7 +98,7 @@ export const load: PageLoad = async ({ parent, depends, url }) => {
 	const currency = chosen ?? settings.default_currency.value;
 
 	const overview = loadOverview(month, currency, today);
-	overview.catch(() => {}); // the page shows the error itself
+	await soon(overview);
 	const needsCategories =
 		month.year === thisMonth.year
 			? api.listCategories(month.year).then(

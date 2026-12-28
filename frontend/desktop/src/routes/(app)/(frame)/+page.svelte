@@ -3,6 +3,7 @@
 	import CalendarOff from '@lucide/svelte/icons/calendar-off';
 	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { Choice } from '#lib/choice.svelte.ts';
 	import Amount from '#lib/components/Amount.svelte';
 	import Button from '#lib/components/Button.svelte';
 	import CurrencySelect from '#lib/components/CurrencySelect.svelte';
@@ -28,11 +29,14 @@
 	const overview = new Latest(() => data.overview);
 
 	/** Month and currency are part of the address, so coming back here keeps them. */
-	function show(month: Month, currency: string | undefined) {
-		const query = [`month=${monthKey(month.year, month.month)}`];
-		if (currency && currency !== data.codes[0]) query.push(`currency=${currency}`);
-		void goto(resolve(`/(app)/(frame)?${query.join('&')}`), { replace: true, reset: false });
-	}
+	const choice = new Choice<{ month: Month; currency: string }>(
+		() => ({ month: data.month, currency: data.currency }),
+		({ month, currency }, replace) => {
+			const query = [`month=${monthKey(month.year, month.month)}`];
+			if (currency !== data.codes[0]) query.push(`currency=${currency}`);
+			return goto(resolve(`/(app)/(frame)?${query.join('&')}`), { replace, reset: false });
+		}
+	);
 
 	/** The transactions of the month on screen, or some of them. */
 	function listAddress(month: Month, filter: Partial<ListFilter> = {}) {
@@ -51,12 +55,15 @@
 <svelte:head><title>{t.nav.dashboard} · {t.appName}</title></svelte:head>
 
 <header class="-ml-1.5 flex flex-wrap items-center justify-between gap-2 pt-4 pb-3">
-	<MonthSwitcher value={data.month} onchange={(month: Month) => show(month, data.chosen)} />
+	<MonthSwitcher
+		value={choice.value.month}
+		onchange={(month: Month) => void choice.change({ month })}
+	/>
 	<CurrencySelect
 		label={t.dashboard.currency}
 		codes={data.codes}
-		value={data.currency}
-		onchange={(code: string) => show(data.month, code)}
+		value={choice.value.currency}
+		onchange={(currency: string) => void choice.change({ currency })}
 	/>
 </header>
 
