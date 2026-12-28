@@ -220,7 +220,7 @@
 						id="{id}-amount"
 						bind:this={amountInput}
 						bind:value={amountText}
-						class="h-14 min-w-0 flex-1 basis-36 border-b-2 border-transparent bg-transparent text-4xl font-bold tabular-nums outline-none placeholder:text-muted focus:border-primary"
+						class="h-14 min-w-0 flex-1 basis-36 border-b-2 border-transparent bg-transparent text-[min(2.25rem,13vw)] font-bold tabular-nums outline-none placeholder:text-muted focus:border-primary"
 						inputmode="decimal"
 						autocomplete="off"
 						placeholder={amountToInput(0, format)}

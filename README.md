@@ -179,6 +179,72 @@ Once logged in (or after creating an account), you will land on the main menu. U
 
 ---
 
+## Mobile App
+
+An Android app that uses the REST API, in [`frontend/`](frontend/): a web app built with SvelteKit that the phone can install. For now it runs next to the backend on your computer, and the phone reaches it through the USB cable.
+
+| Folder | Contents |
+|---|---|
+| `frontend/core/` | API client and calculations. No interface, so another app can reuse it |
+| `frontend/mobile/` | The app |
+| `frontend/scripts/` | Development backend and demo data |
+
+### Setup
+
+You need Node **22.17** or newer, Google Chrome, and the Python environment from [Installation](#installation). `pip install -e .` does not install every package the backend needs, so add the missing ones:
+
+```bash
+pip install rich fastapi uvicorn pyjwt argon2-cffi python-multipart
+```
+
+Then install the app's packages:
+
+```bash
+cd frontend
+npm ci
+```
+
+### Run it on the computer
+
+Run each command from `frontend/`, the first two in their own terminal:
+
+```bash
+./scripts/dev-backend.sh               # backend on port 8000
+npm run dev                            # app on http://localhost:5173
+../.venv/bin/python scripts/seed-demo.py   # only once: creates the user demo, password demo-pass
+```
+
+The development backend has its own database in `frontend/.dev/`. It never touches your real data in `~/.local/share/MoneyTracker/`. To start from scratch, stop it and delete `frontend/.dev/`.
+
+### Install it on a phone
+
+1. On the phone, turn on *Developer options → USB debugging*. Connect the cable and accept the prompt.
+2. On the computer, with the backend running, build the app and serve it. `adb` comes with the Android platform tools:
+
+   ```bash
+   npm run build
+   adb reverse tcp:4173 tcp:4173      # again after each time the cable is connected
+   npm run preview -w mobile
+   ```
+
+3. On the phone, open `http://localhost:4173` in Chrome and choose *Install app* in the menu.
+
+After a new build, start `npm run preview -w mobile` again, then close and reopen the app on the phone.
+
+### Checks
+
+```bash
+npm run check       # types
+npm run lint
+npm test            # unit tests of core
+npm run test:live   # core against the development backend
+npm run test:e2e    # the app in Chrome, against the development backend
+```
+
+The last two need the development backend. `test:e2e` starts the app itself on port 4173, so stop `preview` first. The tests create their own users and delete them afterwards.
+
+---
+
 ## Documentation
 
 Additional documentation is available in the [`docs/`](docs/) directory:

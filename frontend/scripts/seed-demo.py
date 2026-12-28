@@ -2,6 +2,7 @@
 
 import random
 import sys
+import time
 from datetime import date, timedelta
 
 import requests
@@ -26,6 +27,15 @@ check(requests.post(f"{BASE}/users/", json=USER, timeout=30))
 token = check(requests.post(f"{BASE}/token", data=USER, timeout=30)).json()["access_token"]
 http = requests.Session()
 http.headers["Authorization"] = f"Bearer {token}"
+
+# On its first start, the backend has no currencies until it has downloaded the exchange rates.
+print("Waiting for the exchange rates...")
+for _ in range(120):
+    if check(http.get(f"{BASE}/settings/currencies/available/", timeout=30)).json():
+        break
+    time.sleep(1)
+else:
+    sys.exit("No exchange rates: is there an internet connection?")
 
 for code in ("EUR", "USD"):
     check(http.post(f"{BASE}/settings/currencies/", json=code, timeout=30))

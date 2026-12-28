@@ -1,4 +1,4 @@
-import { balance, expect, openApp, test, type Page } from './fixtures.ts';
+import { balance, expect, openApp, test, today, type Page } from './fixtures.ts';
 
 const background = (page: Page) =>
 	page.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -99,4 +99,38 @@ test('nothing is wider than a small phone', async ({ page }) => {
 			expect(await link.evaluate((el) => el.scrollWidth <= el.clientWidth), path).toBe(true);
 		}
 	}
+});
+
+test('with text twice as large, amounts and buttons are still complete', async ({
+	page,
+	backend
+}) => {
+	const row = { value: 12345.67, tr_date: today(), secondary: 'Market' };
+	await backend.add([row, { ...row, name: 'A long name that needs several lines' }]);
+	const client = await page.context().newCDPSession(page);
+	await client.send('Emulation.setEmulatedOSTextScale', { scale: 2 });
+
+	const isComplete = async () => {
+		await expect(page.locator('h1')).toBeVisible();
+		await page.waitForLoadState('networkidle');
+		const cut = await page.evaluate(() =>
+			[...document.querySelectorAll('a, button, input[inputmode=decimal], html')]
+				.filter((element) => !element.closest('table')) // it scrolls sideways
+				.filter((element) => element.scrollWidth > element.clientWidth + 1)
+				.filter((element) => getComputedStyle(element).display !== 'inline')
+				.map((element) => element.textContent)
+		);
+		expect(cut, page.url()).toEqual([]);
+	};
+	for (const path of ['/', '/transactions', '/settings', '/categories', '/transactions/new']) {
+		await page.goto(path);
+		await isComplete();
+	}
+	await page.goto('/reports');
+	await page.getByRole('button', { name: /Food/ }).click();
+	await isComplete();
+	await page.goto('/transactions');
+	await page.getByRole('link', { name: /A long name/ }).click();
+	await expect(page.getByLabel('Amount')).toHaveValue('12345.67');
+	await isComplete();
 });

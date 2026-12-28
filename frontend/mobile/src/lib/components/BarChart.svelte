@@ -31,8 +31,8 @@
 </script>
 
 <!-- Sized in px: twelve months have no room to grow with the text size. -->
-<div class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-[11px] text-muted">
-	<div class="relative h-[160px] w-[32px]" aria-hidden="true">
+<div class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-1 text-[11px] text-muted">
+	<div class="relative h-[160px] w-[24px]" aria-hidden="true">
 		{#each gridLines as value (value)}
 			<span class="absolute right-0 translate-y-1/2 tabular-nums" style:bottom="{height(value)}%">
 				{formatCompact(value)}

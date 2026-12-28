@@ -15,15 +15,16 @@
 	let { category, title, detail, amount, fraction }: Props = $props();
 </script>
 
-<span class="flex min-h-12 items-center gap-3">
+<!-- With a very large text size, the badge moves to its own line. -->
+<span class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1">
 	{#if category}<CategoryBadge name={category} />{/if}
-	<span class="min-w-0 flex-1">
+	<span class="min-w-0 flex-1 basis-28">
 		<span class="flex flex-wrap justify-between gap-x-3">
 			<span class="min-w-0">
 				<span class="block truncate">{title}</span>
 				{#if detail}<span class="block truncate text-caption text-muted">{detail}</span>{/if}
 			</span>
-			<span class="ml-auto">{@render amount()}</span>
+			<span class="ml-auto min-w-0 text-right break-words">{@render amount()}</span>
 		</span>
 		<span class="mt-1.5 block h-2 overflow-hidden rounded-full bg-base-300" aria-hidden="true">
 			<!-- Slid into place with a transform, which is cheap to animate. -->

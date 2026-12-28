@@ -98,8 +98,12 @@
 			<label for="{id}-add" class="mb-1 block text-caption font-medium">
 				{t.settings.addCurrency}
 			</label>
-			<div class="flex gap-2">
-				<select id="{id}-add" class="select h-12 min-w-0 flex-1 text-base" bind:value={toAdd}>
+			<div class="flex flex-wrap gap-2">
+				<select
+					id="{id}-add"
+					class="select h-12 min-w-0 flex-1 basis-36 text-base"
+					bind:value={toAdd}
+				>
 					<option value="">{t.settings.chooseCurrency}</option>
 					{#each addable as { code, name } (code)}
 						<option value={code}>{code} · {name}</option>

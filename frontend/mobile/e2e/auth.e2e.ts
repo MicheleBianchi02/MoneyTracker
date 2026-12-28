@@ -1,6 +1,14 @@
-import { balance, expect, logIn, PASSWORD, test } from './fixtures.ts';
+import { Backend, balance, expect, logIn, PASSWORD, test, type Page } from './fixtures.ts';
 
 const alert = 'alert';
+
+/** Opens a tab and waits until its data has arrived. */
+async function openTab(page: Page, name: string) {
+	const tab = page.getByRole('link', { name, exact: true });
+	await tab.click();
+	await expect(tab).toHaveAttribute('aria-current', 'page');
+	await expect(page.getByRole('status', { name: 'Loading' })).toHaveCount(0);
+}
 
 test('a new account works at once, survives a reload and can log out', async ({
 	page,
@@ -9,6 +17,7 @@ test('a new account works at once, survives a reload and can log out', async ({
 	await page.goto('/');
 	await expect(page).toHaveURL('/login');
 	await page.getByRole('link', { name: 'Create an account' }).click();
+	await expect(page).toHaveURL('/signup'); // the login page has a Username too
 	await page.getByLabel('Username').fill(`${username} `); // a keyboard's extra space
 	await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
 	await page.getByRole('button', { name: 'Create account' }).click();
@@ -89,7 +98,7 @@ test('an expired session leads to the login page and says why', async ({ page, a
 	// While using the app
 	await logIn(page, account.username);
 	await expect(balance(page)).toBeVisible();
-	await page.getByRole('link', { name: 'Reports' }).click();
+	await openTab(page, 'Reports');
 	await page.route('/api/**', (route) =>
 		route.fulfill({ status: 401, json: { message: 'Unauthorized', code: 'UNAUTHORIZED' } })
 	);
@@ -104,4 +113,40 @@ test('logging out in one tab closes the others', async ({ page, context, account
 	await other.goto('/settings');
 	await other.getByRole('button', { name: 'Log out' }).click();
 	await expect(page).toHaveURL('/login');
+});
+
+test('the next user of the phone sees nothing of the previous one', async ({
+	page,
+	backend,
+	account,
+	request
+}) => {
+	await backend.add([{ name: 'Secret gift', value: 777 }]);
+	await logIn(page, account.username);
+	await expect(page.getByText('Secret gift').first()).toBeVisible();
+	await openTab(page, 'Transactions');
+	await expect(page.getByText('Secret gift')).toBeVisible();
+	await page.getByRole('link', { name: 'Settings' }).click();
+	await page.getByRole('button', { name: 'Log out' }).click();
+	await expect(page).toHaveURL('/login');
+
+	const next = `${account.username}-next`;
+	const response = await request.post('/api/users/', {
+		data: { username: next, password: PASSWORD }
+	});
+	const { access_token } = (await response.json()) as { access_token: string };
+	const nextBackend = new Backend(request, access_token);
+	try {
+		await nextBackend.call('POST', '/settings/currencies/', 'EUR');
+		await logIn(page, next);
+		await expect(balance(page)).toBeVisible();
+		for (const name of ['Transactions', 'Reports', 'Settings', 'Home']) {
+			await openTab(page, name);
+			await expect(page.getByText(/Secret gift|777/)).toHaveCount(0);
+		}
+		await page.getByRole('link', { name: 'Settings' }).click();
+		await expect(page.getByText(`Logged in as ${next}`)).toBeVisible();
+	} finally {
+		await nextBackend.call('DELETE', '/users/', { current_password: PASSWORD });
+	}
 });

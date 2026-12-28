@@ -132,7 +132,7 @@ export const en = {
 		addTo: { expense: 'New expense category', income: 'New income category' },
 		addSub: 'Add subcategory',
 		addSubTo: (name: string) => `New subcategory of ${name}`,
-		new: 'New',
+		new: 'Add',
 		edit: 'Edit category',
 		editSub: 'Edit subcategory',
 		editName: (name: string) => `Edit ${name}`,

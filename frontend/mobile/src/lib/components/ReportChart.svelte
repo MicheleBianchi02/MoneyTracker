@@ -100,7 +100,8 @@
 			</dl>
 		{/if}
 	</div>
-	<div class="mt-5">
+	<!-- Wider than the rest of the card: on a small phone, each month needs 24px to be easy to tap. -->
+	<div class="-mx-3 mt-5">
 		<BarChart {...chart} {chosen} {series} {currency} />
 	</div>
 	<div class="flex min-h-12 items-center">{@render children()}</div>
