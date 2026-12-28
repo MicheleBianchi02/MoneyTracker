@@ -19,7 +19,10 @@ test('Chrome finds everything it needs to install the app', async ({ page }) => 
 	const { data, errors } = await client.send('Page.getAppManifest');
 	expect(errors).toEqual([]);
 	type Icon = { src: string; sizes: string; purpose?: string };
-	const manifest = JSON.parse(data ?? '') as { display: string; icons: Icon[] };
+	type Manifest = { display: string; icons: Icon[]; theme_color?: string };
+	const manifest = JSON.parse(data ?? '') as Manifest;
+	// Chrome would use it for the phone's bottom bar, in the light and in the dark theme.
+	expect(manifest.theme_color).toBeUndefined();
 	expect(manifest.display).toBe('standalone');
 	expect(manifest.icons.some(({ purpose }) => purpose === 'maskable')).toBe(true);
 	for (const { src, sizes } of manifest.icons) {
