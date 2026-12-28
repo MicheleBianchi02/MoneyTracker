@@ -1,6 +1,6 @@
 // Turns the summary endpoint's answer into chart and table data. Amounts are not
 // rounded here: round only when displaying, or totals stop adding up.
-import type { ConvertedValue, Summary } from './api/types.ts';
+import type { ConvertedValue, Summary, TransactionType } from './api/types.ts';
 import { monthKey, type Month } from './dates.ts';
 
 /** How the backend labels amounts recorded directly on the primary category. */
@@ -44,6 +44,18 @@ export function monthlyTotals(summary: Summary, year: number, category?: ReportC
 	const amounts = amountsOf(summary, category);
 	return Array.from({ length: 12 }, (_, index) =>
 		sum(amounts.map((months) => months[monthKey(year, index + 1)] ?? 0))
+	);
+}
+
+/** One amount for each of the given months, of one category or of all. */
+export function amountsByMonth(
+	summary: Summary,
+	months: Month[],
+	category?: ReportCategory
+): number[] {
+	const amounts = amountsOf(summary, category);
+	return months.map(({ year, month }) =>
+		sum(amounts.map((byMonth) => byMonth[monthKey(year, month)] ?? 0))
 	);
 }
 
@@ -123,12 +135,37 @@ export function cumulativeExpenses(
 	return days.map((value) => (total += value));
 }
 
+/** Income or expenses from day 1 to lastDay of a month. */
+export function totalUntil(
+	values: ConvertedValue[],
+	type: TransactionType,
+	month: Month,
+	lastDay: number
+): number {
+	const key = monthKey(month.year, month.month);
+	return sum(
+		values
+			.filter((row) => row.type === type && row.date.startsWith(key))
+			.filter(({ date }) => Number(date.slice(8)) <= lastDay)
+			.map(({ value }) => value)
+	);
+}
+
 /** Round values for the grid lines of a chart, from 0 to at least the highest one. */
 export function chartScale(highest: number): number[] {
 	const target = Math.max(highest, 1);
 	const power = 10 ** Math.floor(Math.log10(target / 2));
 	const step = power * ([5, 2, 1].find((factor) => factor * power <= target / 2) ?? 1);
 	return Array.from({ length: Math.ceil(target / step) + 1 }, (_, index) => index * step);
+}
+
+/** Like chartScale, but reaches below 0 when the lowest value does. 0 is always a line. */
+export function chartRange(lowest: number, highest: number): number[] {
+	if (lowest >= 0) return chartScale(highest);
+	const [, step = 1] = chartScale(Math.max(highest, -lowest));
+	const from = Math.floor(lowest / step);
+	const to = Math.max(Math.ceil(highest / step), 0);
+	return Array.from({ length: to - from + 1 }, (_, index) => (from + index) * step);
 }
 
 /**

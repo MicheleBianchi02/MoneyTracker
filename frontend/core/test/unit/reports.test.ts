@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+	amountsByMonth,
 	categoryTotals,
+	chartRange,
 	chartScale,
 	cumulativeExpenses,
 	monthlyTotals,
 	reportCategories,
 	summaryYears,
+	totalUntil,
 	yearlyTotals,
+	type ConvertedValue,
 	type ReportCategory,
 	type Summary
 } from '../../src/index.ts';
@@ -164,5 +168,67 @@ describe('several years', () => {
 		const totals = categoryTotals(years, { from: '2024-01', to: '2025-12' });
 		expect(totals.map(({ name, total }) => [name, total])).toEqual([['Food', 6]]);
 		expect(categoryTotals(years).map(({ total }) => total)).toEqual([100, 16]);
+	});
+});
+
+describe('amountsByMonth', () => {
+	const months = [
+		{ year: 2025, month: 12 },
+		{ year: 2026, month: 1 },
+		{ year: 2026, month: 12 }
+	];
+
+	it('gives the months in the order asked, also over two years', () => {
+		expect(amountsByMonth(summary, months)).toEqual([0, 170, 30]);
+		expect(amountsByMonth(summary, months, { primary: 'Food' })).toEqual([0, 30, 30]);
+		expect(amountsByMonth({}, months)).toEqual([0, 0, 0]);
+	});
+});
+
+describe('totalUntil', () => {
+	const value = (date: string, type: 'income' | 'expense', amount: number): ConvertedValue => ({
+		id: amount,
+		date,
+		type,
+		value: amount
+	});
+	const values = [
+		value('2026-11-30', 'expense', 1),
+		value('2026-12-01', 'expense', 2),
+		value('2026-12-10', 'expense', 4),
+		value('2026-12-10', 'income', 8),
+		value('2026-12-11', 'expense', 16)
+	];
+
+	it('counts one type, up to and including the day', () => {
+		const month = { year: 2026, month: 12 };
+		expect(totalUntil(values, 'expense', month, 10)).toBe(6);
+		expect(totalUntil(values, 'income', month, 10)).toBe(8);
+		expect(totalUntil(values, 'income', month, 9)).toBe(0);
+	});
+});
+
+describe('chartRange', () => {
+	it('equals chartScale when nothing is below 0', () => {
+		expect(chartRange(0, 170)).toEqual(chartScale(170));
+		expect(chartRange(0, 0)).toEqual(chartScale(0));
+	});
+
+	it('goes below 0 in the same steps', () => {
+		expect(chartRange(-30, 170)).toEqual([-50, 0, 50, 100, 150, 200]);
+		expect(chartRange(-120, -10)).toEqual([-150, -100, -50, 0]);
+	});
+
+	it('covers every value', () => {
+		for (const [low, high] of [
+			[-1234, 99],
+			[-0.4, 12.7],
+			[-5, 5]
+		] as const) {
+			const lines = chartRange(low, high);
+			expect(lines[0]).toBeLessThanOrEqual(low);
+			expect(lines.at(-1)).toBeGreaterThanOrEqual(high);
+			expect(lines).toContain(0);
+		}
 	});
 });
