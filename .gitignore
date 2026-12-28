@@ -134,7 +134,9 @@ cython_debug/
 .ruff_cache/
 
 .antigravitycli/*
+.claude/*
 
+temp_dev/*
 
 # test
 database.db
