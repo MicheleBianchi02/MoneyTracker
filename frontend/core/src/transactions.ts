@@ -1,4 +1,4 @@
-import type { Transaction } from './api/types.ts';
+import type { Transaction, TransactionType } from './api/types.ts';
 import type { Month } from './dates.ts';
 
 /** Newest first. On the same day, the last one recorded comes first. */
@@ -66,4 +66,47 @@ export function matchesSearch({ name, description }: Transaction, search: string
 	return simplify(search)
 		.split(/\s+/)
 		.every((word) => text.includes(word));
+}
+
+/** What each transaction is worth in one currency, by id. */
+export type Amounts = ReadonlyMap<number, number>;
+
+/** Income and expenses of some rows, in the currency of amounts. Null if one is missing. */
+export function totalsOf(
+	rows: Transaction[],
+	amounts: Amounts
+): Record<TransactionType, number> | null {
+	const totals = { income: 0, expense: 0 };
+	for (const { id, tr_type } of rows) {
+		const amount = amounts.get(id);
+		if (amount === undefined) return null;
+		totals[tr_type] += amount;
+	}
+	return totals;
+}
+
+export type SortKey = 'date' | 'name' | 'primary' | 'secondary' | 'description' | 'amount';
+export type SortOrder = { key: SortKey; descending: boolean };
+
+/**
+ * A sorted copy. Expenses count as negative amounts. Empty texts always come last, and
+ * equal rows stay newest first.
+ */
+export function sortTransactions(
+	rows: Transaction[],
+	{ key, descending }: SortOrder,
+	amounts: Amounts
+): Transaction[] {
+	const direction = descending ? -1 : 1;
+	const amount = ({ id, tr_type, value }: Transaction) =>
+		(amounts.get(id) ?? value) * (tr_type === 'income' ? 1 : -1);
+
+	function compare(a: Transaction, b: Transaction): number {
+		if (key === 'amount') return direction * (amount(a) - amount(b));
+		if (key === 'date') return direction * a.tr_date.localeCompare(b.tr_date);
+		const [first, second] = [a[key] ?? '', b[key] ?? ''];
+		if (!first || !second) return Number(!first) - Number(!second);
+		return direction * first.localeCompare(second);
+	}
+	return rows.toSorted((a, b) => compare(a, b) || newestFirst(a, b));
 }

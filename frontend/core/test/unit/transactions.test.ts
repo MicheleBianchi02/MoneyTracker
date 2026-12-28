@@ -5,6 +5,8 @@ import {
 	matchesSearch,
 	mergeTransactions,
 	nextPage,
+	sortTransactions,
+	totalsOf,
 	type Transaction
 } from '../../src/index.ts';
 
@@ -100,5 +102,54 @@ describe('matchesSearch', () => {
 
 	it.each(['tea', 'bar milan', 'food', 'barwith'])('does not find %j', (search) => {
 		expect(matchesSearch(coffee, search)).toBe(false);
+	});
+});
+
+describe('totalsOf', () => {
+	const rows = [row(1, '2026-12-03'), { ...row(2, '2026-12-02'), tr_type: 'income' as const }];
+
+	it('adds up the converted amounts, not the original ones', () => {
+		const amounts = new Map([
+			[1, 5.5],
+			[2, 20]
+		]);
+		expect(totalsOf(rows, amounts)).toEqual({ income: 20, expense: 5.5 });
+		expect(totalsOf([], amounts)).toEqual({ income: 0, expense: 0 });
+	});
+
+	it('gives no total while an amount is missing', () => {
+		expect(totalsOf(rows, new Map([[1, 5.5]]))).toBeNull();
+	});
+});
+
+describe('sortTransactions', () => {
+	const rows = [
+		{ ...row(4, '2026-12-04'), name: 'bread', value: 9, description: 'b' },
+		{ ...row(3, '2026-12-03'), name: 'Apple', value: 2, secondary: 'Market' },
+		{ ...row(2, '2026-12-02'), name: 'Pay', value: 5, tr_type: 'income' as const },
+		{ ...row(1, '2026-12-01'), name: 'Apple', value: 1, secondary: 'Bar', description: 'a' }
+	];
+	const sorted = (key: Parameters<typeof sortTransactions>[1]['key'], descending = false) =>
+		ids(sortTransactions(rows, { key, descending }, new Map([[1, 100]])));
+
+	it('sorts by text without changing the rows, newest first among equals', () => {
+		expect(sorted('name')).toEqual([3, 1, 4, 2]);
+		expect(sorted('name', true)).toEqual([2, 4, 3, 1]);
+		expect(ids(rows)).toEqual([4, 3, 2, 1]);
+	});
+
+	it('keeps empty texts last in both directions', () => {
+		expect(sorted('secondary')).toEqual([1, 3, 4, 2]);
+		expect(sorted('secondary', true)).toEqual([3, 1, 4, 2]);
+		expect(sorted('description')).toEqual([1, 4, 3, 2]);
+	});
+
+	it('compares converted amounts, with expenses below zero', () => {
+		expect(sorted('amount')).toEqual([1, 4, 3, 2]);
+		expect(sorted('amount', true)).toEqual([2, 3, 4, 1]);
+	});
+
+	it('sorts by date', () => {
+		expect(sorted('date')).toEqual([1, 2, 3, 4]);
 	});
 });
