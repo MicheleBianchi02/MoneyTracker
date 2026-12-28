@@ -1,0 +1,100 @@
+<!-- The frame of the app: navigation, page and side panel. -->
+<script lang="ts">
+	import { page } from '$app/state';
+	import { appControl } from '#lib/app-control.svelte.ts';
+	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import DeleteTransaction from '#lib/components/DeleteTransaction.svelte';
+	import ShortcutsDialog from '#lib/components/ShortcutsDialog.svelte';
+	import Sidebar from '#lib/components/Sidebar.svelte';
+	import TransactionPanel from '#lib/components/TransactionPanel.svelte';
+	import { editor } from '#lib/editor.svelte.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import { isTaken } from '#lib/keys.ts';
+	import type { LayoutProps } from './$types';
+
+	let { data, children }: LayoutProps = $props();
+
+	let showsShortcuts = $state(false);
+	let asksQuit = $state(false);
+	let quitting = $state(false);
+	let quitFailure = $state('');
+
+	async function quit() {
+		quitting = true;
+		quitFailure = '';
+		try {
+			await appControl.quit();
+			editor.dirty = false; // closing the tab must not ask any more
+		} catch {
+			quitFailure = t.quit.failed;
+		} finally {
+			quitting = false;
+		}
+	}
+
+	function onkeydown(event: KeyboardEvent) {
+		if (event.key === 'Escape' && editor.current && !document.querySelector('dialog[open]')) {
+			if (event.defaultPrevented) return;
+			event.preventDefault(); // the same press would close the question at once
+			editor.close();
+			return;
+		}
+		if (isTaken(event)) return;
+		if (event.key === 'n' || event.key === 'N') editor.add();
+		else if (event.key === '?') showsShortcuts = true;
+		else return;
+		event.preventDefault();
+	}
+</script>
+
+<svelte:window
+	{onkeydown}
+	onbeforeunload={(event: BeforeUnloadEvent) => {
+		if (editor.dirty) event.preventDefault();
+	}}
+/>
+
+<div
+	class={[
+		'grid min-h-dvh grid-cols-[13.75rem_minmax(0,1fr)] overflow-x-clip max-[1100px]:grid-cols-[4.25rem_minmax(0,1fr)]',
+		editor.current && 'min-[1280px]:grid-cols-[13.75rem_minmax(0,1fr)_23rem]'
+	]}
+>
+	<Sidebar
+		username={data.user.username}
+		onshortcuts={() => (showsShortcuts = true)}
+		onquit={() => (asksQuit = true)}
+	/>
+	<main
+		class="mx-auto w-full max-w-[84rem] min-w-0 px-6 pb-10 max-[1100px]:px-4"
+		style:view-transition-name={page.route.id ? 'page' : undefined}
+	>
+		{@render children()}
+	</main>
+	{#if editor.current}
+		{#key editor.current.key}<TransactionPanel transaction={editor.current.transaction} />{/key}
+	{/if}
+</div>
+
+<ShortcutsDialog open={showsShortcuts} onclose={() => (showsShortcuts = false)} />
+<DeleteTransaction />
+<ConfirmDialog
+	open={editor.asking}
+	title={t.form.discardTitle}
+	text={t.form.discardText}
+	confirmLabel={t.form.discard}
+	cancelLabel={t.form.keepEditing}
+	onconfirm={() => editor.discard()}
+	oncancel={() => editor.keep()}
+/>
+<ConfirmDialog
+	open={asksQuit}
+	title={t.quit.title}
+	text={t.quit.text}
+	confirmLabel={t.nav.quit}
+	harmless
+	failure={quitFailure}
+	loading={quitting}
+	onconfirm={quit}
+	oncancel={() => (asksQuit = false)}
+/>

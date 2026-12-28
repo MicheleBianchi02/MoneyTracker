@@ -4,12 +4,15 @@
 	"type": "module",
 	"workspaces": [
 		"core",
-		"mobile"
+		"mobile",
+		"desktop"
 	],
 	"scripts": {
 		"api:types": "npx -y openapi-typescript@7.13.0 ../docs/openapi.json -o core/src/api/schema.d.ts",
 		"dev": "npm run dev -w mobile",
+		"dev:desktop": "npm run dev -w desktop",
 		"build": "npm run build -w mobile",
+		"build:desktop": "npm run build -w desktop",
 		"check": "npm run check --workspaces",
 		"lint": "npm run lint --workspaces",
 		"format": "npm run format --workspaces",
