@@ -38,6 +38,8 @@ from moneytracker.infrastructure.sqlite.unit_of_work import UnitOfWork
 from moneytracker.tui.main import run_tui
 from moneytracker.tui.pages.setting import ALTERNATE_SCREEN_MODE, DELETE_SCREEN_MODE
 
+APP_VERSION = "0.1.0"
+
 # WARNING: this backend works only on one processor, so it is not allowed to use
 # --worker >1 inside uvicorn settings. This beacuse we are using threading.Lock and not
 # multiprocessing.Lock inside the job_manager.
@@ -64,7 +66,7 @@ app = FastAPI(lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "tauri://localhost"],
+    allow_origins=["https://localhost"],  # the Android app, whatever its server is
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -132,6 +134,11 @@ def login_for_access_token(
 
     access_token = create_access_token(data={"sub": str(user.id)})
     return Token(access_token=access_token, token_type="bearer")
+
+
+@app.get("/version")
+def app_version() -> dict[str, str]:
+    return {"app": "MoneyTracker", "version": APP_VERSION}
 
 
 if __name__ == "__main__":

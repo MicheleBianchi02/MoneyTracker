@@ -65,7 +65,7 @@ MoneyTracker gives you complete control over your financial data. It tracks your
    pip install -e .
    ```
 
-   This installs all required dependencies (`pydantic`, `requests`, `pytest`, and the FastAPI/Uvicorn stack) automatically.
+   This installs all required dependencies, including the FastAPI/Uvicorn stack and `pytest`. After a Python upgrade, delete `.venv` and repeat steps 2 and 3.
 
 ---
 

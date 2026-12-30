@@ -128,3 +128,27 @@ def test_copy_categories_to_another_year(client: TestClient):
 
     assert len(new) == 5
     assert names(new) == names(old)
+
+
+def test_version_tells_which_app_this_is(client: TestClient):
+    """The Android app checks a server address with it, before the login"""
+    response = client.get("/version")
+
+    assert response.status_code == 200
+    assert response.json()["app"] == "MoneyTracker"
+
+
+@pytest.mark.parametrize(
+    ("origin", "status_code"),
+    [("https://localhost", 200), ("http://localhost", 400), ("https://evil.example", 400)],
+)
+def test_only_the_android_app_is_accepted_from_another_origin(
+    client: TestClient, origin: str, status_code: int
+):
+    headers = {
+        "Origin": origin,
+        "Access-Control-Request-Method": "GET",
+        "Access-Control-Request-Headers": "authorization",
+    }
+
+    assert client.options("/users/me/", headers=headers).status_code == status_code
