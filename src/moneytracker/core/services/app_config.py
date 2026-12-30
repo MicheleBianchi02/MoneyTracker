@@ -37,6 +37,7 @@ class AppConfig:
             os.makedirs(config_dir)
 
         self.LOG_FILE = os.path.join(log_dir, "app.log")
+        self.ACCESS_LOG_FILE = os.path.join(log_dir, "access.log")
         # Used when generating db connections
         self.DATA_FILE = os.path.join(data_dir, DB_NAME)
         self.CONFIG_FILE = os.path.join(config_dir, "server_settings.json")
@@ -48,6 +49,10 @@ class AppConfig:
     def get_log_file_path(self) -> str:
         """Return the log file path"""
         return self.LOG_FILE
+
+    def get_access_log_file_path(self) -> str:
+        """Return the path of the log with the requests received by the server"""
+        return self.ACCESS_LOG_FILE
 
     def get_config_file_path(self) -> str:
         """Return the config file path"""
@@ -106,11 +111,25 @@ class AppConfig:
                     "formatter": "detailed",
                     "level": "DEBUG",
                 },
+                "access_file": {
+                    "class": "logging.handlers.RotatingFileHandler",
+                    "filename": self.get_access_log_file_path(),
+                    "maxBytes": 1024 * 1024 * 5,  # 5 MB
+                    "backupCount": 5,
+                    "formatter": "detailed",
+                    "level": "DEBUG",
+                },
             },
             "loggers": {
                 "": {  # root logger
                     "handlers": ["console", "file"],
                     "level": f"{log_level.upper()}",
+                },
+                # One line for each request, so many that they would hide the rest.
+                # The errors of uvicorn use another logger and stay in the main file.
+                "uvicorn.access": {
+                    "handlers": ["access_file"],
+                    "propagate": False,
                 },
             },
         }

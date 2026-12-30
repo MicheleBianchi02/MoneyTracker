@@ -260,9 +260,12 @@ On the **server**:
 ```bash
 moneytracker-logs                # the last 100 entries
 moneytracker-logs --log-custom   # choose dates, levels and number of entries
+moneytracker-logs --log-access   # the last 100 requests received by the server
 ```
 
-To follow the log live:
+The requests are in a file of their own, `access.log`, because there are many. Look there for failed logins: they are the `POST /api/token` lines that end with `401`.
+
+To follow the main log live:
 
 ```bash
 tail -f /var/lib/moneytracker/.local/state/MoneyTracker/log/app.log

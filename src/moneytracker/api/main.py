@@ -166,6 +166,12 @@ if __name__ == "__main__":
         help="Start custom log printing",
     )
 
+    parser.add_argument(
+        "--log-access",
+        action="store_true",
+        help="Print the requests received by the server",
+    )
+
     args = parser.parse_args()
 
     if args.log:
@@ -175,6 +181,9 @@ if __name__ == "__main__":
     elif args.log_custom:
         log_file = app_config.get_log_file_path()
         utils.print_logs(log_file, interactive=True)
+
+    elif args.log_access:
+        utils.print_logs(app_config.get_access_log_file_path())
 
     elif args.terminal:
         mode = server_config[TUI_MODE_KEY]
