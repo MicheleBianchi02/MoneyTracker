@@ -12,14 +12,19 @@ export function startSession(newToken: string) {
 	localStorage.setItem(TOKEN_KEY, newToken);
 }
 
+/** The caller must then reload the page. */
+export function forgetSession() {
+	token = null;
+	localStorage.removeItem(TOKEN_KEY);
+	forgetLastCurrency();
+}
+
 /**
  * Reloads the page on purpose: it wipes everything held in memory, so the next
  * user can never see this one's data.
  */
 export function endSession(reason?: 'expired') {
-	token = null;
-	localStorage.removeItem(TOKEN_KEY);
-	forgetLastCurrency();
+	forgetSession();
 	location.replace(reason ? `/login?${reason}` : '/login');
 }
 

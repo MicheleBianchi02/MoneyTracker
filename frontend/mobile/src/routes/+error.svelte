@@ -5,8 +5,10 @@
 	import { page } from '$app/state';
 	import Button from '#lib/components/Button.svelte';
 	import ErrorState from '#lib/components/ErrorState.svelte';
+	import ServerLink from '#lib/components/ServerLink.svelte';
 	import StateMessage from '#lib/components/StateMessage.svelte';
 	import { t } from '#lib/i18n/index.ts';
+	import { isAndroidApp } from '#lib/server-address.ts';
 </script>
 
 <main class="mx-auto grid min-h-dvh max-w-md place-items-center p-4">
@@ -17,6 +19,12 @@
 			{/snippet}
 		</StateMessage>
 	{:else}
-		<ErrorState message={page.error?.message ?? ''} onretry={() => location.reload()} />
+		<div>
+			<ErrorState message={page.error?.message ?? ''} onretry={() => location.reload()} />
+			{#if isAndroidApp}
+				<p class="mb-4 px-6 text-center text-muted">{t.server.vpn}</p>
+				<ServerLink />
+			{/if}
+		</div>
 	{/if}
 </main>

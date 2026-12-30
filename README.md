@@ -181,7 +181,7 @@ Once logged in (or after creating an account), you will land on the main menu. U
 
 ## Mobile App
 
-An Android app that uses the REST API, in [`frontend/`](frontend/): a web app built with SvelteKit that the phone can install. For now it runs next to the backend on your computer, and the phone reaches it through the USB cable.
+An Android app that uses the REST API, in [`frontend/`](frontend/): built with SvelteKit and packaged with Capacitor. At the first start it asks for the address of your [server](#server).
 
 | Folder | Contents |
 |---|---|
@@ -192,13 +192,7 @@ An Android app that uses the REST API, in [`frontend/`](frontend/): a web app bu
 
 ### Setup
 
-You need Node **22.17** or newer, Google Chrome, and the Python environment from [Installation](#installation). `pip install -e .` does not install every package the backend needs, so add the missing ones:
-
-```bash
-pip install rich fastapi uvicorn pyjwt argon2-cffi python-multipart
-```
-
-Then install the app's packages:
+You need Node **24**, Google Chrome, and the Python environment from [Installation](#installation). Then install the app's packages:
 
 ```bash
 cd frontend
@@ -217,20 +211,29 @@ npm run dev                            # app on http://localhost:5173
 
 The development backend has its own database in `frontend/.dev/`. It never touches your real data in `~/.local/share/MoneyTracker/`. To start from scratch, stop it and delete `frontend/.dev/`.
 
-### Install it on a phone
+### Build the Android app
 
-1. On the phone, turn on *Developer options → USB debugging*. Connect the cable and accept the prompt.
-2. On the computer, with the backend running, build the app and serve it. `adb` comes with the Android platform tools:
+You also need:
 
-   ```bash
-   npm run build
-   adb reverse tcp:4173 tcp:4173      # again after each time the cable is connected
-   npm run preview -w mobile
-   ```
+- **A JDK 21**, in `~/Android/jdk-21` or in `JAVA_HOME`.
+- **The Android SDK**, in `~/Android/Sdk` or in `ANDROID_HOME`, with `platform-tools`, `platforms;android-37.0` and `build-tools;36.0.0`. Android Studio can install both.
+- **The signing key**, in `~/MoneyTracker-signing/`. Keep a private copy of that folder: Android accepts an update only if it is signed with the same key.
 
-3. On the phone, open `http://localhost:4173` in Chrome and choose *Install app* in the menu.
+Then, from `frontend/`:
 
-After a new build, start `npm run preview -w mobile` again, then close and reopen the app on the phone.
+```bash
+./scripts/build-apk.sh
+```
+
+The result is `frontend/dist/MoneyTracker-<version>.apk`. Before giving a new version to anyone, raise `version` in `frontend/mobile/package.json`.
+
+To install it, open the file on the phone and allow the installation from that app, or connect the phone with USB debugging on:
+
+```bash
+~/Android/Sdk/platform-tools/adb install -r dist/MoneyTracker-0.1.0.apk
+```
+
+The app accepts only encrypted `https://` addresses. The exception is `http://localhost`, to try the app over USB: `adb reverse tcp:4174 tcp:4174` makes the [PC app](#pc-app)'s demo reachable at `http://localhost:4174`.
 
 ### Checks
 
@@ -243,6 +246,24 @@ npm run test:e2e    # the app in Chrome, against the development backend
 ```
 
 The last two need the development backend. `test:e2e` starts the app itself on port 4173, so stop `preview` first. The tests create their own users and delete them afterwards.
+
+---
+
+## Server
+
+One program serves the Android app and the [PC app](#pc-app) in a browser. Build the PC app first, or copy its `frontend/desktop/build/` folder to the server. Then, from the main folder of the repository:
+
+```bash
+.venv/bin/python -m moneytracker.desktop --server --port 8000
+```
+
+It uses the data in `~/.local/share/MoneyTracker/` of the user who runs it, and by default it answers only on the server itself. Something in front of it must add the encryption, and pass on every address unchanged. With [Tailscale](https://tailscale.com), after turning on MagicDNS and HTTPS certificates in its admin console:
+
+```bash
+tailscale serve --bg 8000
+```
+
+The address to enter in the app is the `https://….ts.net` one printed by this command. Another proxy, such as nginx, works the same way.
 
 ---
 
@@ -274,6 +295,8 @@ In a second terminal, also from `frontend/`, create the user `demo` with the pas
 ../.venv/bin/python scripts/seed-demo.py http://127.0.0.1:4174/api
 ```
 
+The first time can take a few minutes, because the exchange rates of each year are downloaded. Run it again whenever you want the data to reach the current day: it adds only what is missing.
+
 Then open `http://127.0.0.1:4174`.
 
 ### Use it with your own data
@@ -295,8 +318,6 @@ The browser opens on its own. Log in with the username and password you use in t
 - Closing the tab doesn't stop the app. Choose **Quit** in the side bar for that.
 - Starting it again while it runs only opens the browser.
 - Press `?` in the app to see the keyboard shortcuts.
-The first time can take a few minutes, because the exchange rates of each year are downloaded. Run it again whenever you want the data to reach the current day: it adds only what is missing.
-
 
 ### Checks
 

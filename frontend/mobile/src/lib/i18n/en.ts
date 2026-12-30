@@ -49,6 +49,20 @@ export const en = {
 		goToLogin: 'Log in'
 	},
 
+	server: {
+		title: 'Your server',
+		text: 'MoneyTracker keeps your data on your own server. Enter its address to connect.',
+		address: 'Server address',
+		hint: 'For example server.your-network.ts.net',
+		required: 'Enter the address of your server.',
+		invalid: "This address isn't valid.",
+		insecure: 'This address is not encrypted. Use one that starts with https://.',
+		vpn: 'If you reach your server through Tailscale or another VPN, check that it is on.',
+		changeNote: 'Connecting to another server logs you out of this one.',
+		connect: 'Connect',
+		change: 'Change server'
+	},
+
 	home: {
 		balance: 'Balance',
 		currency: 'Currency of this screen',

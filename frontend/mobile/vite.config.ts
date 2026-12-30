@@ -12,7 +12,7 @@ const proxy = {
 	}
 };
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
 	plugins: [
 		tailwindcss(),
 		sveltekit({
@@ -22,7 +22,13 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			// Single-page app: every route is served by the fallback page.
-			adapter: adapter({ fallback: '200.html' })
+			adapter: adapter(
+				mode === 'android'
+					? { pages: 'build-android', fallback: 'index.html' }
+					: { fallback: '200.html' }
+			),
+			// The Android app has the files already inside.
+			serviceWorker: { register: mode !== 'android' }
 		})
 	],
 	server: {
@@ -33,4 +39,4 @@ export default defineConfig({
 		fs: { allow: ['..'] } // lets the dev server read ../core
 	},
 	preview: { host: '127.0.0.1', port: 4173, strictPort: true, proxy }
-});
+}));

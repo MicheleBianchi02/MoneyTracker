@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Behind the pages until they are drawn. Same as base-200 in src/app.css. -->
+    <color name="background">#F4F5FA</color>
+</resources>

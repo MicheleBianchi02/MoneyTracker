@@ -11,6 +11,7 @@ const GENERIC = 'Something went wrong. Please try again.';
 const MESSAGES: Record<string, string> = {
 	NETWORK: UNREACHABLE,
 	TIMEOUT: "The server didn't answer in time.",
+	NOT_MONEYTRACKER: 'There is no MoneyTracker server at this address.',
 	VALIDATION: 'Some of the information is not valid. Check it and try again.',
 	BAD_REQUEST: 'Some of the information is not valid. Check it and try again.',
 	UNAUTHORIZED: 'Your session has expired. Please log in again.',

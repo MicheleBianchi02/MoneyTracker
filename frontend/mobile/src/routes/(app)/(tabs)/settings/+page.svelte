@@ -13,6 +13,7 @@
 	import Segmented from '#lib/components/Segmented.svelte';
 	import { t } from '#lib/i18n/index.ts';
 	import { getListView, setListView, type ListView } from '#lib/list-view.ts';
+	import { isAndroidApp, getServer } from '#lib/server-address.ts';
 	import { endSession } from '#lib/session.ts';
 	import { closeSheet, openSheet } from '#lib/sheet.ts';
 	import { applyTheme, type Theme } from '#lib/theme.ts';
@@ -128,6 +129,16 @@
 	/>
 	<p class="text-caption text-muted">{t.settings.listViewHint}</p>
 </section>
+
+{#if isAndroidApp}
+	<a href={resolve('server')} class="flex min-h-16 items-center gap-3 surface p-4">
+		<span class="min-w-0 flex-1">
+			<span class="block font-semibold">{t.server.change}</span>
+			<span class="block text-caption break-words text-muted">{getServer()}</span>
+		</span>
+		<ChevronRight size={20} class="shrink-0 text-muted" aria-hidden="true" />
+	</a>
+{/if}
 
 <section class="flex flex-col gap-3 surface p-4">
 	<h2 class="font-semibold">{t.settings.account}</h2>

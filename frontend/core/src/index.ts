@@ -6,5 +6,6 @@ export * from './dates.ts';
 export * from './messages.ts';
 export * from './money.ts';
 export * from './reports.ts';
+export * from './server-address.ts';
 export * from './transactions.ts';
 export * from './filters.ts';

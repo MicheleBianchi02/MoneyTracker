@@ -1,6 +1,6 @@
 {
 	"name": "mobile",
-	"version": "0.0.1",
+	"version": "0.1.0",
 	"private": true,
 	"type": "module",
 	"imports": {
@@ -10,6 +10,7 @@
 	"scripts": {
 		"dev": "vite dev",
 		"build": "vite build",
+		"build:android": "vite build --mode android && cap sync android",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc --noEmit -p src/service-worker",
@@ -20,6 +21,7 @@
 		"test": "npm run test:e2e"
 	},
 	"devDependencies": {
+		"@capacitor/cli": "^9.2.1",
 		"@eslint/js": "^10.0.1",
 		"@lucide/svelte": "^1.96.0",
 		"@playwright/test": "^1.65.1",
@@ -44,6 +46,9 @@
 		"vite": "^8.3.8"
 	},
 	"dependencies": {
+		"@capacitor/android": "^9.2.1",
+		"@capacitor/app": "^9.0.3",
+		"@capacitor/core": "^9.2.1",
 		"@moneytracker/core": "*"
 	}
 }

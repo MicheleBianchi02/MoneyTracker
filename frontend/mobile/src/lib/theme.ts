@@ -1,4 +1,5 @@
 import type { SettingValues } from '@moneytracker/core';
+import { isAndroidApp } from './server-address.ts';
 
 export type Theme = SettingValues['theme'];
 
@@ -18,4 +19,8 @@ export function applyTheme(theme: Theme) {
 			.querySelector(`meta[name="theme-color"][media*="${phone}"]`)
 			?.setAttribute('content', BAR_COLORS[theme === 'system' ? phone : theme]);
 	}
+	if (isAndroidApp) void import('./android.ts').then(({ setBarStyle }) => setBarStyle(theme));
 }
+
+/** The one used last on this phone, before the server says the user's. */
+export const getSavedTheme = () => (localStorage.getItem(THEME_KEY) as Theme | null) ?? 'system';
