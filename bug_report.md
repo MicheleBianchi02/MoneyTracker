@@ -98,6 +98,57 @@ while exchange_rate is None and j >= 0:
 
 ---
 
+## 🔴 Critical — Security
+
+---
+
+### BUG 12 · Ids of deleted users are reused → an old login opens another person's account
+
+**Files:** `src/moneytracker/infrastructure/sqlite/initializer.py`,
+`src/moneytracker/api/security.py`, `src/moneytracker/api/dependencies.py`
+
+```python
+# initializer.py: without AUTOINCREMENT, SQLite gives out the highest existing id + 1
+id_user INTEGER PRIMARY KEY,
+
+# users.py and main.py: the token holds only the id, and no expiration date
+create_access_token({"sub": str(id_user)})
+
+# dependencies.py: only checks that some user has this id
+user = uow.user.get_by_id(id_user)
+```
+
+When the **newest** account is deleted, the next account created gets the same id.
+The token of the deleted account never expires, so it is valid again and gives full
+access to the new person's data. Deleting an older account doesn't cause this, as
+long as a newer one exists.
+
+Steps to reproduce:
+
+1. Create `anna` (id 1) and `bruno` (id 2), and keep the token of `bruno`.
+2. Delete `bruno`. The token gets a 401, as it should.
+3. Create `carla`, who gets id 2.
+4. `GET /users/me/` with the token of `bruno` returns `{"id": 2, "username": "carla"}`.
+
+For the same reason, a write that is still running while the account is deleted can
+end up in the new account.
+
+Fix: never give out the same id twice. The simplest way is to choose a random id in
+`users_repository.py`, which needs no change to existing databases:
+
+```python
+id_user = secrets.randbelow(2**53 - 1) + 1    # 2**53 - 1: the largest exact integer in JavaScript
+# INSERT INTO users (id_user, username, password) VALUES (?, ?, ?)
+```
+
+`test_user_repository.py` expects the first id to be 1, so it must be updated.
+
+`AUTOINCREMENT` also works, but `CREATE TABLE IF NOT EXISTS` doesn't change existing
+databases: their `users` table would have to be created again. Ids freed before that
+change could still be reused once.
+
+---
+
 ## 🟠 Medium — Wrong behaviour, no crash
 
 ---
@@ -460,3 +511,4 @@ currency = "+".join(currencies)
 | 9 | 🟡 Minor | `api/dependencies.py` | `jwt.decode` passed a string for `algorithms`, must be a list |
 | 10 | 🟡 Minor | `users.py` / `main.py` | JWT `sub` claim type inconsistency (int vs str) |
 | 11 | 🟡 Minor | `healt_check_service.py` | `check_date = last_check` is immediately overwritten (dead code) |
+| 12 | 🔴 Critical | `initializer.py` / `security.py` | Ids of deleted users are reused and tokens never expire: an old login opens another account |
