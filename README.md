@@ -265,6 +265,8 @@ tailscale serve --bg 8000
 
 The address to enter in the app is the `https://….ts.net` one printed by this command. Another proxy, such as nginx, works the same way.
 
+The [deployment guide](docs/deployment.md) explains the whole setup of a home server: automatic start, Tailscale, access from the local network, updates and backups.
+
 ---
 
 ## PC App
@@ -338,6 +340,7 @@ Additional documentation is available in the [`docs/`](docs/) directory:
 - [`app_guide.md`](docs/app_guide.md) — Core concepts (Annual Categories, Multi-Currency), practical workflows, and frontend implementation insights derived from the TUI.
 - [`API_docs.md`](docs/API_docs.md) — Detailed REST API reference for every endpoint.
 - [`Domain.md`](docs/Domain.md) — Design notes on the domain model, exchange rate strategy, and category lifecycle.
+- [`deployment.md`](docs/deployment.md) — How to install the server on Linux or in a Proxmox container, and reach it with Tailscale or from the local network.
 - [`openapi.json`](docs/openapi.json) — Machine-readable OpenAPI 3.x specification (importable into Postman, Insomnia, etc.).
 
 ---
