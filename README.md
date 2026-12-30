@@ -206,7 +206,7 @@ Run each command from `frontend/`, the first two in their own terminal:
 ```bash
 ./scripts/dev-backend.sh               # backend on port 8000
 npm run dev                            # app on http://localhost:5173
-../.venv/bin/python scripts/seed-demo.py   # creates the user demo, password demo-pass, with six years of data
+../.venv/bin/python scripts/seed-demo.py   # creates the user demo, password demo-pass, with data since 2010
 ```
 
 The development backend has its own database in `frontend/.dev/`. It never touches your real data in `~/.local/share/MoneyTracker/`. To start from scratch, stop it and delete `frontend/.dev/`.
@@ -291,13 +291,13 @@ From `frontend/`, start the app on its own database, in `frontend/.dev/desktop/`
 ./scripts/desktop-app.sh
 ```
 
-In a second terminal, also from `frontend/`, create the user `demo` with the password `demo-pass` and six years of transactions:
+In a second terminal, also from `frontend/`, create the user `demo` with the password `demo-pass` and transactions since 2010:
 
 ```bash
-../.venv/bin/python scripts/seed-demo.py http://127.0.0.1:4174/api
+../.venv/bin/python scripts/seed-demo.py http://127.0.0.1:4174
 ```
 
-The first time can take a few minutes, because the exchange rates of each year are downloaded. Run it again whenever you want the data to reach the current day: it adds only what is missing.
+The first time can take a few minutes, because the exchange rates of each year are downloaded. Run it again whenever you want the data to reach the current day: it adds only what is missing. The address can also be the one of a [server](docs/deployment.md), to give it a demo account.
 
 Then open `http://127.0.0.1:4174`.
 

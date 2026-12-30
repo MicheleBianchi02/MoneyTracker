@@ -1,7 +1,11 @@
-"""Fill the DEVELOPMENT backend with demo data, for the user `demo`.
+"""Fill a backend with demo data since 2010, for the user `demo`.
 
-It can run again at any time: it adds only what is missing, up to today, and never
-changes or deletes what is already there.
+    seed-demo.py                           the development backend, on port 8000
+    seed-demo.py https://server.example    any other one, at the address of its app
+
+The user is created if it does not exist. The script can run again at any time: it
+adds only what is missing, up to today, and never changes or deletes what is already
+there.
 """
 
 import random
@@ -11,9 +15,10 @@ from datetime import date, timedelta
 
 import requests
 
-BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8000"
+BASE = sys.argv[1].rstrip("/") if len(sys.argv) > 1 else "http://127.0.0.1:8000"
 USER = {"username": "demo", "password": "demo-pass"}
-YEARS = 6  # the current year included
+FIRST_YEAR = 2010
+PRICE_GROWTH = 1.03  # a year, for prices and salary: today's values are the ones below
 
 # primary, secondary, times a day on average, lowest and highest price
 PURCHASES = [
@@ -27,6 +32,7 @@ PURCHASES = [
     ("Health", None, 0.04, 10, 80),
 ]
 HOLIDAY_MONTHS = (8, 12)  # more restaurants, trains and leisure
+DOLLAR_MONTHS = range(6, 12)  # the other months have holidays without an exchange rate
 FIXED = ("Rent", "Bills", "Salary", "Gifts")  # on given days, see fixed_transactions
 
 CATEGORIES = [("income", "Salary", None), ("income", "Gifts", None)]
@@ -53,28 +59,33 @@ def transaction(day, tr_type, primary, secondary, value, currency="EUR"):
     }
 
 
-def fixed_transactions(day, age, rng):
-    """Rent, bills, salary and gifts. `age` is how many years ago the day's year was."""
+def fixed_transactions(day, level, rng):
+    """Rent, bills, salary and gifts. `level` is the price level of the year: 1 is today's."""
     if day.day == 1:
-        yield transaction(day, "expense", "Home", "Rent", 650 - 25 * age)
+        yield transaction(day, "expense", "Home", "Rent", round(650 * level, -1))
     if day.day == 10:
         heating = 50 if day.month in (12, 1, 2) else 0
-        yield transaction(day, "expense", "Home", "Bills", rng.uniform(40, 90) + heating)
+        yield transaction(day, "expense", "Home", "Bills", (rng.uniform(40, 90) + heating) * level)
     if day.day == 27:
-        yield transaction(day, "income", "Salary", None, 1900 - 70 * age)
+        yield transaction(day, "income", "Salary", None, round(1900 * level, -1))
     if (day.month, day.day) in ((6, 13), (12, 25)):
         yield transaction(day, "income", "Gifts", None, rng.randrange(50, 301, 10))
 
 
-def purchases(day, age, rng):
+def purchases(day, level, rng):
     for primary, secondary, frequency, low, high in PURCHASES:
         if day.month in HOLIDAY_MONTHS and secondary in ("Restaurant", "Train", "Cinema", "Books"):
             frequency *= 2
         if rng.random() < frequency:
-            value = rng.uniform(low, high) * 0.97**age
-            currency = "USD" if rng.random() < 0.05 else "EUR"
+            value = rng.uniform(low, high) * level
+            in_dollars = rng.random() < 0.1 and day.month in DOLLAR_MONTHS
+            currency = "USD" if in_dollars else "EUR"
             yield transaction(day, "expense", primary, secondary, value, currency)
 
+
+# Where the server also gives the app, the backend is under /api.
+if not requests.get(f"{BASE}/openapi.json", timeout=30).ok:
+    BASE += "/api"
 
 login = requests.post(f"{BASE}/token", data=USER, timeout=30)
 if not login.ok:
@@ -99,7 +110,8 @@ for code in {"EUR", "USD"} - {currency["code"] for currency in user_currencies}:
 today = date.today()
 total = 0
 
-for year in range(today.year - YEARS + 1, today.year + 1):
+for year in range(FIRST_YEAR, today.year + 1):
+    level = PRICE_GROWTH ** (year - today.year)
     params = {"year": year}
     present = check(http.get(f"{BASE}/categories/", params=params, timeout=30)).json()
     present = {(c["category_type"], c["primary"], c["secondary"]) for c in present}
@@ -122,22 +134,22 @@ for year in range(today.year - YEARS + 1, today.year + 1):
     while day <= min(today, date(year, 12, 31)):
         # Each day has its own seed: it gets the same purchases whenever the script runs.
         rng = random.Random(day.toordinal())
-        age = today.year - year
-        for tr in fixed_transactions(day, age, rng):
+        for tr in fixed_transactions(day, level, rng):
             if (tr["tr_date"], tr["name"]) not in present:
                 new.append(tr)
         if day.isoformat() not in busy_days:
-            new += purchases(day, age, rng)
+            new += purchases(day, level, rng)
         day += timedelta(days=1)
 
     # The backend also downloads the exchange rates of the year, so this can be slow.
     if new:
         check(http.post(f"{BASE}/transactions/", json=new, timeout=300))
     total += len(new)
-    print(f"{year}: {len(new)} transactions added")
+    print(f"{year}: {len(new)} transactions added", flush=True)
 
-    # The last days of the current year never have a rate yet, so that year isn't checked.
+    # Only June is checked: a few holidays of the other months never have a rate.
     if year < today.year:
+        params = {"begin_date": f"{year}-06-02", "end_date": f"{year}-06-30"}
         params |= {"to_currency": "USD", "tr_type": "expense"}
         summary = check(http.get(f"{BASE}/transactions/summary/", params=params, timeout=60))
         if not summary.json()["is_valid"]:
